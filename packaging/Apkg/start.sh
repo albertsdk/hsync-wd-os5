@@ -94,6 +94,7 @@ fi
 : "${HSYNC_RENDEZVOUS_SERVER_EXTRA_PORTS:=}"
 : "${HSYNC_RENDEZVOUS_TRANSPORT:=auto}"
 : "${HSYNC_MAP_DATA_PORT:=true}"
+: "${HSYNC_P2P_QUIC:=true}"
 : "${HSYNC_MDNS:=true}"
 : "${HSYNC_SERVER_URL:=}"
 : "${HSYNC_API_KEY:=}"
@@ -297,6 +298,7 @@ export HSYNC_RENDEZVOUS_SERVER_TRUST
 export HSYNC_RENDEZVOUS_SERVER_EXTRA_PORTS
 export HSYNC_RENDEZVOUS_TRANSPORT
 export HSYNC_MAP_DATA_PORT
+export HSYNC_P2P_QUIC
 export HSYNC_MDNS
 # Server-mode endpoint: exported like the keys above — the client reads it
 # from the environment (no CLI flag carries the URL anymore).

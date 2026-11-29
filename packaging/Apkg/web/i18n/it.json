@@ -65,6 +65,7 @@
     "note.p2p_secure": "Il trasporto p2p è cifrato (HTTPS/WSS). Il master conserva un'identità persistente e i peer la fissano al primo contatto.",
     "field.rendezvous_timeout": "Timeout di ricerca dispositivi (s)",
     "field.upnp": "Apri la porta sul router automaticamente",
+    "field.p2p_quic": "Usa il percorso diretto (UDP/QUIC) quando possibile",
     "field.local_discovery": "Individua i dispositivi sulla rete locale (mDNS)",
     "field.ntp_hosts": "Server di riferimento orario (separati da virgola)",
     "field.prefer_master": "Preferisci il ruolo primario",

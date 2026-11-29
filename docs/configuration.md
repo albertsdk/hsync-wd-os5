@@ -70,6 +70,7 @@ describe what the NAS writes and what the range check accepts.
 | `HSYNC_RENDEZVOUS_SERVER_TRUST` | `auto` | `auto` (remember a first-seen node), `ask`, `strict`, `none` |
 | `HSYNC_RENDEZVOUS_TRANSPORT` | `auto` | `auto` (race QUIC/UDP, then TLS/TCP), `quic`, `tcp` |
 | `HSYNC_MAP_DATA_PORT` | `true` | `true`, `false` — map the master port with UPnP |
+| `HSYNC_P2P_QUIC` | `true` | `true`, `false` — direct (UDP/QUIC) data plane: publish the udp candidate and hole-punch before the relay |
 | `HSYNC_MDNS` | `true` | `true`, `false` — discover devices on the local network (mDNS); `false` uses only the discovery servers (requires `HSYNC_RENDEZVOUS_SERVER_ENDPOINTS`) |
 | `HSYNC_NTP_HOSTS` | unset | optional SNTP hosts (deployment override) for clock-offset correction; unset = no public time servers (the server/master reference is used); a malformed value yields no probe |
 

@@ -65,6 +65,7 @@
     "note.p2p_secure": "Transport p2p jest szyfrowany (HTTPS/WSS). Węzeł główny zachowuje trwałą tożsamość, a węzły przypinają ją przy pierwszym kontakcie.",
     "field.rendezvous_timeout": "Limit czasu wyszukiwania urządzeń (s)",
     "field.upnp": "Otwórz port na routerze automatycznie",
+    "field.p2p_quic": "Używaj bezpośredniej ścieżki (UDP/QUIC), gdy to możliwe",
     "field.local_discovery": "Wykrywaj urządzenia w sieci lokalnej (mDNS)",
     "field.ntp_hosts": "Serwery czasu (oddzielone przecinkami)",
     "field.prefer_master": "Preferuj rolę główną",
