@@ -30,15 +30,15 @@ jobs:
 
       # The suite reads ../hsync-client/pyproject.toml and
       # ../hsync-common/hsync_common/constants.py to prove the packaged version
-      # is the bundled engine version. Both repositories are private, so the
-      # default GITHUB_TOKEN cannot read them: use the PAT secret.
+      # is the bundled engine version. Both repositories are public, so the job's
+      # own GITHUB_TOKEN reads them; the checkouts do not persist credentials.
       - name: Checkout hsync-client
         uses: actions/checkout@v7.0.1
         with:
           repository: albertsdk/hsync-client
           ref: main
           path: hsync-client
-          token: ${{ secrets.HSYNC_COMMON_PAT }}
+          persist-credentials: false
 
       - name: Checkout hsync-common
         uses: actions/checkout@v7.0.1
@@ -46,7 +46,7 @@ jobs:
           repository: albertsdk/hsync-common
           ref: main
           path: hsync-common
-          token: ${{ secrets.HSYNC_COMMON_PAT }}
+          persist-credentials: false
 
       - name: Install PHP CLI
         # The configuration endpoints are executed by two behavioural tests.

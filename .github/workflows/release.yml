@@ -50,13 +50,13 @@ jobs:
           # on a dispatch it is the client_ref input (tag or branch).
           ref: ${{ github.event_name == 'push' && github.ref_name || inputs.client_ref }}
           path: hsync-client
-          token: ${{ secrets.HSYNC_COMMON_PAT }}
+          persist-credentials: false
       - uses: actions/checkout@v7.0.1
         with:
           repository: albertsdk/hsync-common
           ref: main
           path: hsync-common
-          token: ${{ secrets.HSYNC_COMMON_PAT }}
+          persist-credentials: false
       - name: Install PHP CLI
         # The hosted mirror can stop resolving for minutes; the script retries.
         run: bash hsync-wd-os5/.github/scripts/apt-install.sh php-cli
@@ -90,13 +90,13 @@ jobs:
           # on a dispatch it is the client_ref input (tag or branch).
           ref: ${{ github.event_name == 'push' && github.ref_name || inputs.client_ref }}
           path: hsync-client
-          token: ${{ secrets.HSYNC_COMMON_PAT }}
+          persist-credentials: false
       - uses: actions/checkout@v7.0.1
         with:
           repository: albertsdk/hsync-common
           ref: main
           path: hsync-common
-          token: ${{ secrets.HSYNC_COMMON_PAT }}
+          persist-credentials: false
       # The packaged version is the client version: read it from the checkout
       # so a build can never advertise a version its engine does not report.
       - name: Determine version

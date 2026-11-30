@@ -72,8 +72,9 @@ installers and always packages an **explicit engine ref**:
   branch, default `main`); `version_suffix` appends a suffix such as `-dev`
   (allowed only on top of the engine version).
 
-Both jobs check out `hsync-client` and `hsync-common` with
-`secrets.HSYNC_COMMON_PAT` because those repositories are private.
+Both jobs check out `hsync-client` and `hsync-common` with the job's own
+`GITHUB_TOKEN` (both repositories are public); the checkouts do not persist
+credentials.
 
 ### Create a release
 
