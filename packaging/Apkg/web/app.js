@@ -73,7 +73,7 @@
     // so typing in another field does not re-mask an already-revealed key.
     let keyRevealed = false;
     let connectUnmasked = '';
-    // Persisted Backup Mode state, used to ask for confirmation before a save
+    // Persisted deletion-policy state, used to ask for confirmation before a save
     // that would start propagating deletions.
     let persistedDeletionPolicy = 'keep';
 
