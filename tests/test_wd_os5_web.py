@@ -343,7 +343,10 @@ def test_no_numeric_flag_receives_an_empty_value() -> None:
         "HSYNC_MAX_INBOUND_SIZE_MB",
     ):
         assert f'is_uint "${{{var}}}"' in start or f'is_uint_gt0 "${{{var}}}"' in start, var
-    assert "export HSYNC_RESYNC=0" in start
+    # "Disabled" is the flag value 0: an environment workaround here would
+    # shadow an explicit --interval and hide the UI's stored value.
+    assert 'set -- "$@" --interval 0' in start
+    assert "HSYNC_RESYNC" not in start
 
 
 def test_defaults_match_the_desktop_reference() -> None:

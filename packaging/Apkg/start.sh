@@ -212,13 +212,15 @@ case "${HSYNC_MODE}" in
         ;;
 esac
 
-# Periodic full check: 0 disables it. The client has no CLI "off" for
-# --interval (absence means its own default), so the off state travels through
-# the environment and overrides an ambient HSYNC_RESYNC.
+# Periodic full check: 0 disables it, which is what the UI stores for
+# "Disabled". --interval carries the intent in both directions: an absent flag
+# means the client default, not "off".
 if is_uint_gt0 "${HSYNC_INTERVAL}"; then
-    set -- "$@" --interval "${HSYNC_INTERVAL}"
+    HSYNC_INTERVAL_RESOLVED="${HSYNC_INTERVAL}"
+    [ "${HSYNC_INTERVAL_RESOLVED}" -lt 20 ] && HSYNC_INTERVAL_RESOLVED=20
+    set -- "$@" --interval "${HSYNC_INTERVAL_RESOLVED}"
 else
-    export HSYNC_RESYNC=0
+    set -- "$@" --interval 0
 fi
 [ "${HSYNC_DELETION_POLICY}" = "keep" ] && set -- "$@" --deletion-policy keep
 [ "${HSYNC_COMPRESSION_ENABLED}" = "false" ] && set -- "$@" --no-compression
