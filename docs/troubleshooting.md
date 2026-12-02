@@ -55,10 +55,19 @@ instead of fixing it.
 ## A sync cycle pauses with a mass-delete warning
 
 The guard stopped a cycle that would delete more than
-`HSYNC_MASS_DELETE_THRESHOLD` / `HSYNC_MASS_DELETE_PERCENT` of the local files.
-That is usually correct — a peer arriving with an empty or wrong share. Verify
-the share name and the peer's data, then adjust the thresholds only if the
-deletion is genuinely intended.
+`HSYNC_MASS_DELETE_THRESHOLD` / `HSYNC_MASS_DELETE_PERCENT` of the local files,
+or that would send the other devices an emptied share. That is usually correct
+— a peer arriving with an empty or wrong share, or a share whose disk is not
+mounted. Verify the share name, the peer's data and that the disk is connected,
+then adjust the thresholds only if the deletion is genuinely intended.
+
+## Sync stopped: the share has no folder marker
+
+The share root no longer contains `.hsyncfolder` while its state still tracks
+files, so hsync stops it whole instead of treating an empty mount point as
+"everything was deleted". Reconnect the disk or network mount; it resumes by
+itself. If the marker was deleted and the folder is intact, **Reset sync
+state…** clears the state and lets the next cycle record the marker again.
 
 ## Files keep re-syncing, or the NAS and a peer disagree
 

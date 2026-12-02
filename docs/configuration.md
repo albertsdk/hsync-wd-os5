@@ -110,9 +110,14 @@ CA certificate or pinning the fingerprint.
 | `HSYNC_MASS_DELETE_THRESHOLD` | `50` | `0`–`100000` files |
 | `HSYNC_MASS_DELETE_PERCENT` | `50` | `0`–`100` percent |
 
-The mass-delete guard pauses a cycle that would remove more than the threshold
-(or percent) of the local files, and is the second safety net behind
-`HSYNC_DELETION_POLICY=keep`.
+The mass-delete guard blocks an incoming deletion batch larger than the
+threshold or percent of the local files, and is the second safety net behind
+`HSYNC_DELETION_POLICY=keep`. It also stops a cycle that would send the other
+devices "this share is empty": a share that still tracks files while its disk
+holds none (for example a share whose disk is not mounted) is always a suspect
+state, whatever the thresholds say. A share that keeps its `.hsyncfolder` marker
+but loses too many files is still synchronized: a removal made while the
+service was stopped is a user decision.
 
 ## Timing
 
