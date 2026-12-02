@@ -72,7 +72,7 @@ describe what the NAS writes and what the range check accepts.
 | `HSYNC_MAP_DATA_PORT` | `true` | `true`, `false` — map the master port with UPnP |
 | `HSYNC_P2P_QUIC` | `true` | `true`, `false` — direct (UDP/QUIC) data plane: publish the udp candidate and hole-punch before the relay |
 | `HSYNC_MDNS` | `true` | `true`, `false` — discover devices on the local network (mDNS); `false` uses only the discovery servers (requires `HSYNC_RENDEZVOUS_SERVER_ENDPOINTS`) |
-| `HSYNC_NTP_HOSTS` | unset | optional SNTP hosts (deployment override) for clock-offset correction; unset = no public time servers (the server/master reference is used); a malformed value yields no probe |
+| `HSYNC_NTP_HOSTS` | unset | optional SNTP hosts (deployment override) for clock-offset correction; unset = no public time servers (the group reference — the server, or the elected master — is used); a malformed value yields no probe. The NAS normally serves the group, so this is the device to configure: every peer adopts its clock |
 
 An empty pin fails closed: without `HSYNC_RENDEZVOUS_SERVER_TOFU` or
 `auto`/`none` the discovery server is not trusted automatically.
