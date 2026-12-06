@@ -777,7 +777,7 @@ def test_config_set_reports_a_restart_for_startup_only_keys(tmp_path: Path) -> N
     pid_file.write_text(str(os.getpid()), encoding="utf-8")  # a live pid
     prepend = tmp_path / "prepend.php"
 
-    def run(**fields: str) -> dict:
+    def run(*, without_process_lookup: bool = False, **fields: str) -> dict:
         body = "".join(f"    '{key}' => '{value}',\n" for key, value in fields.items())
         prepend.write_text(
             "<?php\n"
@@ -795,6 +795,11 @@ def test_config_set_reports_a_restart_for_startup_only_keys(tmp_path: Path) -> N
         proc = subprocess.run(
             [
                 "php",
+                # ``hsync_service_running()`` falls back to ``pidof`` when the pid
+                # file is absent; on a host that runs any ``hsync`` process (the
+                # Desktop spawns one) that fallback would report the daemon as up.
+                # Disabling the lookup is how this test says "no daemon here".
+                *(["-d", "disable_functions=shell_exec"] if without_process_lookup else []),
                 "-d",
                 f"auto_prepend_file={prepend}",
                 "-d",
@@ -826,7 +831,9 @@ def test_config_set_reports_a_restart_for_startup_only_keys(tmp_path: Path) -> N
 
     # A stopped service applies the file on its next start: no notice.
     pid_file.unlink()
-    assert run(HSYNC_TRASH_DIR=trash + "2")["restart_required"] is False
+    assert (
+        run(HSYNC_TRASH_DIR=trash + "2", without_process_lookup=True)["restart_required"] is False
+    )
 
 
 def test_the_restart_notice_is_wired() -> None:
