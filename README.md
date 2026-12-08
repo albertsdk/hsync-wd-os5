@@ -23,6 +23,13 @@ The NAS is treated as a **backup target** by default: deletions made on the
 other devices are never applied here (`HSYNC_DELETION_POLICY=keep`), so a
 mistake on a source host cannot empty the NAS share.
 
+> [!IMPORTANT]
+> **Match the exact model before downloading.** The release asset name starts
+> with the model family, for example `MyCloudEX2Ultra_hsync_<version>.bin`. The
+> CPU family must match the device; a package built for another model or
+> firmware may be rejected by the dashboard. Check the model and the OS5 version
+> in the NAS dashboard.
+
 ## Supported devices
 
 | CPU family | Models |
