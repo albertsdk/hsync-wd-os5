@@ -10,6 +10,16 @@ to configure and control it without SSH.
 > independent backups. The software is provided "as is", without warranty of
 > any kind — see [LICENSE](LICENSE).
 
+---
+
+<p align="center">
+  <a href="https://github.com/albertsdk/hsync-wd-os5/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/albertsdk/hsync-wd-os5/ci.yml?branch=main&amp;label=CI&amp;logo=github" alt="CI build status"></a>
+  <a href="https://github.com/albertsdk/hsync-wd-os5/releases/latest"><img src="https://img.shields.io/github/v/release/albertsdk/hsync-wd-os5?sort=semver&amp;label=release" alt="Latest release"></a>
+  <a href="https://github.com/albertsdk/hsync-wd-os5/releases/latest"><img src="https://img.shields.io/badge/packages-.bin_(Apkg)-informational" alt="Package format: WD OS5 .bin (Apkg)"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/albertsdk/hsync-wd-os5?label=license" alt="License: BSD-3-Clause"></a>
+  <a href="packaging/Apkg"><img src="https://img.shields.io/badge/stack-Shell_|_PHP-4EAA25?logo=gnubash&amp;logoColor=white" alt="Technology stack: Shell and PHP"></a>
+</p>
+
 ## What you get
 
 | Item | Description |
