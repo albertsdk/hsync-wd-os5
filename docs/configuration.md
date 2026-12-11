@@ -25,6 +25,14 @@ the flags it maps to) is documented in the
 [client repository](https://github.com/albertsdk/hsync-client); the tables below
 describe what the NAS writes and what the range check accepts.
 
+## Temporary sharing (desktop only)
+
+The `--temporary-host` / `--temporary-creator-cid` client flags belong to the
+Desktop's ephemeral share: the session owns its own folder, state directory and
+generated passphrase, and is discovered over mDNS only. They are deliberately
+**not** mapped to any key here, so the NAS web UI and its REST endpoints cannot
+start, join or extend a temporary share, and no `hsync.env` value can enable it.
+
 ## General
 
 | Key | Default | Allowed values |
