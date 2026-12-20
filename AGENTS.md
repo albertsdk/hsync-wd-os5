@@ -64,15 +64,17 @@ it there first, then mirror it here in the same change set.
 
 ## 📚 Documentation maintenance (Dual-Docs)
 
-- **Docs-first**: read `llm-wiki/README.md`, then the relevant module page,
-  before exploring or modifying code. Follow the `path/to/file::symbol`
-  anchors; codebase-wide search is the fallback.
-- **Dual sync**: any addition, modification or removal updates `llm-wiki/` and,
-  when user-facing, `docs/` — in the same task. Never leave either stale. Both
-  are versioned with this repository: commit them with the code they describe.
-- **Drift prevention**: reference symbols instead of restating values they own;
-  never use line numbers; keep `architecture.md`/`modules/*` current-state only
-  and delete prose that describes removed code.
+- **Wiki first**: read `llm-wiki/README.md`, then the relevant module page,
+  before exploring or modifying code. The wiki is a map: the code is the source
+  of truth, and a page that disagrees with it gets fixed.
+- **What to keep in sync**: a user-facing change updates `docs/` in the same
+  task. Update `llm-wiki/` only when the change alters what it records — layout,
+  entry points, invariants, cross-repo contracts or decisions. Both are
+  versioned with this repository: commit them with the code they describe.
+- **Drift prevention**: record where things live, invariants and the *why*;
+  reference files and symbols instead of restating values they own; never use
+  line numbers; `python ../hsync-common/scripts/dev/check_doc_links.py .` must
+  pass.
 - When a doc is added, renamed or deleted, update the relevant `README.md` index
   in the same change.
 
