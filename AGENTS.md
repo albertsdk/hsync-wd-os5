@@ -4,11 +4,9 @@ This document defines the rules for the `hsync-wd-os5` repository: the WD My
 Cloud OS5 package (`packaging/Apkg`) and the `compile.sh` pipeline that freezes
 the client from the sibling `../hsync-client` checkout into a `.bin`.
 
-> **Where this file comes from**: portable, self-contained copy of the rules for
-> this repository. The canonical single source of truth for the HSYNC monorepo
-> is the root `AGENTS.md` (which also drives `.clinerules/` via
-> `scripts/dev/gen-clinerules.py`). Keep project-specific rules here; edit the
-> root `AGENTS.md` for anything shared.
+> This file is self-contained: it holds every rule for this repository. Rules
+> that span several HSYNC repositories are summarized in the monorepo root
+> `AGENTS.md` when you work from a full workspace checkout.
 
 ---
 
