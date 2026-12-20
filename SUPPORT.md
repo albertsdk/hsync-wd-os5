@@ -7,9 +7,7 @@
 - **[Troubleshooting](docs/troubleshooting.md)** — install rejected, service not
   starting, no peers found, TLS/fingerprint errors, mass-delete guard.
 - **[GitHub Issues](https://github.com/albertsdk/hsync-wd-os5/issues)** — bug
-  reports and feature requests. Please search existing issues first.
-- **[GitHub Discussions](https://github.com/albertsdk/hsync-wd-os5/discussions)** —
-  questions and general discussion.
+  reports, feature requests, and questions. Please search existing issues first.
 - **[Security Policy](SECURITY.md)** — how to report vulnerabilities privately.
 - **[HSYNC client](https://github.com/albertsdk/hsync-client)** — the engine's
   CLI, server mode and p2p internals.
@@ -25,8 +23,8 @@
 4. For TLS problems, use **Test discovery servers** / **Test Connection** and
    compare the fingerprint with the one you pinned.
 
-## 💚 Solo project
+## 💚 Volunteer project
 
-HSYNC is a passion project maintained in spare time by volunteers. Feature
+HSYNC is a passion project maintained in spare time by a small group of volunteers. Feature
 requests, bug reports, and pull requests are reviewed as soon as possible, but
 response times may vary. Thank you for your patience and support!

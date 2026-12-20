@@ -1,44 +1,37 @@
-# HSYNC — WD My Cloud OS5 package
+<p align="center">
+  <img src="docs/assets/hsync-wd-os5-social-preview.png" alt="HSYNC for WD My Cloud — Your NAS as a sync and backup target. A native OS5 app with a web UI. No SSH, no Python, no cloud account. WD My Cloud OS5, 10 models, ARMv7 and amd64. Steps: download the .bin for your model, install it from the dashboard, configure it in the web UI; deletions from other devices are never applied to the NAS by default.">
+</p>
 
-**HSYNC** keeps folders in sync between devices. This repository builds the
-**WD My Cloud OS5 app package** (`.bin`): it installs the HSYNC client on the NAS
-as a background service and serves a small web UI, from the stock dashboard,
-to configure and control it without SSH.
-
-> [!WARNING]
-> HSYNC creates, overwrites, moves, and deletes files. Keep verified,
-> independent backups. The software is provided "as is", without warranty of
-> any kind — see [LICENSE](LICENSE).
-
----
+<p align="center">
+  <a href="https://github.com/albertsdk/hsync-wd-os5/releases/latest">Download</a> ·
+  <a href="docs/installation.md">Install guide</a> ·
+  <a href="docs/README.md">Documentation</a> ·
+  <a href="https://github.com/albertsdk/hsync">HSYNC ecosystem</a>
+</p>
 
 <p align="center">
   <a href="https://github.com/albertsdk/hsync-wd-os5/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/albertsdk/hsync-wd-os5/ci.yml?branch=main&amp;label=CI&amp;logo=github" alt="CI build status"></a>
   <a href="https://github.com/albertsdk/hsync-wd-os5/releases/latest"><img src="https://img.shields.io/github/v/release/albertsdk/hsync-wd-os5?sort=semver&amp;label=release" alt="Latest release"></a>
-  <a href="https://github.com/albertsdk/hsync-wd-os5/releases/latest"><img src="https://img.shields.io/badge/packages-.bin_(Apkg)-informational" alt="Package format: WD OS5 .bin (Apkg)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/albertsdk/hsync-wd-os5?label=license" alt="License: BSD-3-Clause"></a>
   <a href="packaging/Apkg"><img src="https://img.shields.io/badge/stack-Shell_|_PHP-4EAA25?logo=gnubash&amp;logoColor=white" alt="Technology stack: Shell and PHP"></a>
 </p>
 
+---
+
+**HSYNC keeps folders in sync between devices.** This repository builds the
+**WD My Cloud OS5 app package** (`.bin`): it installs the HSYNC client on the NAS
+as a background service, with a small web UI reachable from the stock dashboard.
+
 ## What you get
 
-| Item | Description |
-| --- | --- |
-| Background service | The HSYNC client (the platform-specific frozen binary) runs as a NAS service and syncs the configured shared folder |
-| Web UI | Configuration, start/stop/restart, log viewer, ignore list, trust store, sync-state reset, direct (UDP/QUIC) data-plane toggle, "connect another device" command |
-| Data on the NAS | Everything lives under `/mnt/HD/HD_a2/hsync` (`config/`, `data/`, `log/`, `run/`, `state/`) and survives package upgrades |
-| Modes | **p2p** (NAS is a peer; optionally found across networks through a discovery server) and **server** (NAS is a client of a central HSYNC Server) |
-
-The NAS is treated as a **backup target** by default: deletions made on the
-other devices are never applied here (`HSYNC_DELETION_POLICY=keep`), so a
-mistake on a source host cannot empty the NAS share.
-
-> [!IMPORTANT]
-> **Match the exact model before downloading.** The release asset name starts
-> with the model family, for example `MyCloudEX2Ultra_hsync_<version>.bin`. The
-> CPU family must match the device; a package built for another model or
-> firmware may be rejected by the dashboard. Check the model and the OS5 version
-> in the NAS dashboard.
+| | Feature | What it means for you |
+| --- | --- | --- |
+| 🖥️ | **No SSH needed** | The web UI covers configuration, start/stop/restart, the log viewer, the ignore list, the trust store, the trash, a sync-state reset, and a ready-made "connect another device" command. |
+| 🗄️ | **A backup target by default** | Deletions made on other devices are never applied to the NAS (`HSYNC_DELETION_POLICY=keep`), so a mistake on a source host cannot empty the share. |
+| 🔀 | **Both HSYNC modes** | **p2p**: the NAS is a peer, optionally found across networks through a rendezvous node. **server**: the NAS is a client of your HSYNC Server. |
+| ⚙️ | **A real service** | The HSYNC client runs as a self-contained binary: Python is not required on the NAS. |
+| 💾 | **Survives upgrades** | Configuration, state, logs, and the trash live under `/mnt/HD/HD_a2/hsync` and are kept across package upgrades. |
+| 🌍 | **11 languages** | The web UI follows the same language list as HSYNC Desktop. |
 
 ## Supported devices
 
@@ -53,16 +46,16 @@ NAS: the service ships as a self-contained binary.
 
 ## Install
 
-Prerequisites: a supported My Cloud OS5 device with its stock dashboard.
+> [!IMPORTANT]
+> **Match the exact model before downloading.** The release asset name starts
+> with the model family, for example `MyCloudEX2Ultra_hsync_<version>.bin`. The
+> CPU family must match the device; a package built for another model or
+> firmware may be rejected by the dashboard.
 
-1. Download the `.bin` for your model from the
-   [Releases page](https://github.com/albertsdk/hsync-wd-os5/releases).
-2. Open the NAS dashboard, go to **Apps**, and upload the file with
-   **Install an App manually**.
-3. Open the **HSYNC** app icon to reach the web UI.
-
-Step-by-step instructions, including what to do when the package manager
-rejects a file: [docs/installation.md](docs/installation.md).
+Download the `.bin` for your model from the
+[Releases page](https://github.com/albertsdk/hsync-wd-os5/releases) and follow
+the [installation guide](docs/installation.md), which also covers upgrades,
+uninstalling, and what to do when the dashboard rejects a file.
 
 ## First configuration
 
@@ -97,6 +90,15 @@ Building a `.bin` requires Docker with qemu-user-static and the sibling
 `hsync-client` + `hsync-common` checkouts. See [CONTRIBUTING.md](CONTRIBUTING.md)
 and the list of [contributors](CONTRIBUTORS.md).
 
-## License
+## License & disclaimer
 
-BSD-3-Clause — see [LICENSE](LICENSE).
+Distributed under the [BSD 3-Clause License](LICENSE).
+
+> [!WARNING]
+> HSYNC can create, overwrite, move, and delete files. Misconfiguration, software
+> defects, or unexpected conditions may result in data loss or corruption. Test
+> with non-critical data first and always maintain verified, independent backups.
+
+This disclaimer supplements, and does not replace, the warranty disclaimer and
+limitation of liability of the [BSD 3-Clause License](LICENSE): the software is
+provided "as is", without warranty of any kind.
