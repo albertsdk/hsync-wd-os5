@@ -7,31 +7,20 @@ All settings live in one POSIX `.env` file:
 ```
 
 The web UI is the normal way to read and write it; an administrator can also
-edit it over SSH. **Save** in the web UI rewrites the whole file atomically, so
-a key that has no field in the form is reset to its shipped default.
+edit it over SSH. **Save** rewrites the whole file, so a key that has no field
+in the form is reset to its shipped default.
 
-Format rules enforced by the web UI:
+Rules the web UI applies when it saves:
 
-- one `KEY='value'` per line, single-quoted, values escaped for POSIX shells;
-- the file is root-owned with mode `0640` because the service sources it as
-  root at start — a file writable by a local NAS user would be a privilege
-  escalation path, and the launcher refuses to start in that case;
-- values that span lines are collapsed, numeric fields are clamped into the
-  range below, and unknown values fall back to the default.
+- one `KEY='value'` per line, single-quoted;
+- the file is root-owned with mode `0640`: the service reads it as root, so a
+  file writable by another user is refused at start;
+- values that span lines are collapsed, numbers are clamped into the range
+  below, and invalid values fall back to the default.
 
-`hsync.env` is the NAS-side view: the launcher translates these keys into the
-client's flags and environment variables. The client-side meaning of a key (and
-the flags it maps to) is documented in the
-[client repository](https://github.com/albertsdk/hsync-client); the tables below
-describe what the NAS writes and what the range check accepts.
-
-## Temporary sharing (desktop only)
-
-The `--temporary-host` / `--temporary-creator-cid` client flags belong to the
-Desktop's ephemeral share: the session owns its own folder, state directory and
-generated passphrase, and is discovered over mDNS only. They are deliberately
-**not** mapped to any key here, so the NAS web UI and its REST endpoints cannot
-start, join or extend a temporary share, and no `hsync.env` value can enable it.
+The launcher translates these keys into the client's flags and environment
+variables. Their client-side meaning is documented in the
+[client repository](https://github.com/albertsdk/hsync-client).
 
 ## General
 
@@ -71,7 +60,7 @@ start, join or extend a temporary share, and no `hsync.env` value can enable it.
 
 | Key | Default | Allowed values |
 | --- | --- | --- |
-| `HSYNC_RENDEZVOUS_SERVER_ENDPOINTS` | empty | `HOST`, `HOST:PORT`, `[IPv6]`, `[IPv6]:PORT`; empty keeps rendezvous on the local network |
+| `HSYNC_RENDEZVOUS_SERVER_ENDPOINTS` | empty | comma-separated `HOST`, `HOST:PORT`, `[IPv6]`, `[IPv6]:PORT` (no scheme); empty keeps discovery on the local network |
 | `HSYNC_RENDEZVOUS_SERVER_EXTRA_PORTS` | empty | comma-separated ports `1`–`65535` (tried on each transport), order preserved |
 | `HSYNC_RENDEZVOUS_SERVER_FINGERPRINTS` | empty | up to two `sha256:<64 hex>` (or bare hex) pins, comma-separated |
 | `HSYNC_RENDEZVOUS_SERVER_TOFU` | `false` | `true`, `false` — trust the discovery server on first use |
@@ -80,10 +69,10 @@ start, join or extend a temporary share, and no `hsync.env` value can enable it.
 | `HSYNC_MAP_DATA_PORT` | `true` | `true`, `false` — map the master port with UPnP |
 | `HSYNC_P2P_QUIC` | `true` | `true`, `false` — direct (UDP/QUIC) data plane: publish the udp candidate and hole-punch before the relay |
 | `HSYNC_MDNS` | `true` | `true`, `false` — discover devices on the local network (mDNS); `false` uses only the discovery servers (requires `HSYNC_RENDEZVOUS_SERVER_ENDPOINTS`) |
-| `HSYNC_NTP_HOSTS` | unset | optional SNTP hosts (deployment override) for clock-offset correction; unset = no public time servers (the group uses the server, or the elected master's own clock as its local basis, and each peer verifies the alignment); a malformed value yields no probe. The NAS normally serves the group, so this is the device to configure for an externally measured anchor |
+| `HSYNC_NTP_HOSTS` | unset | optional SNTP hosts for clock-offset correction; unset uses no public time servers |
 
-An empty pin fails closed: without `HSYNC_RENDEZVOUS_SERVER_TOFU` or
-`auto`/`none` the discovery server is not trusted automatically.
+An empty pin fails closed: unless `HSYNC_RENDEZVOUS_SERVER_TOFU` is on or the
+check is `auto` or `none`, the discovery server is not trusted.
 
 ## Server mode
 
@@ -110,7 +99,7 @@ CA certificate or pinning the fingerprint.
 | `HSYNC_DELTA_ENABLED` | `true` | `true`, `false` — block-level delta transfer |
 | `HSYNC_DELTA_MIN_FILE_SIZE` | `256` | `0`–`1048576` KB |
 | `HSYNC_DELTA_MIN_FILE_SIZE_P2P` | `1024` | `0`–`1048576` KB |
-| `HSYNC_MAX_BW_UPLOAD` | empty | empty (unlimited) or a size with a unit (`500KB`, `2MB`, `1.5GB`) |
+| `HSYNC_MAX_BW_UPLOAD` | empty | empty (unlimited) or a size with a unit (`500KB`, `2MB`, `1.5GB`); a bare number is read as MB |
 | `HSYNC_MAX_BW_DOWNLOAD` | empty | empty (unlimited) or a size with a unit |
 | `HSYNC_MIN_FREE_DISK` | `500MB` | a size with a unit, or `0` to disable the check |
 | `HSYNC_MAX_INBOUND_SIZE_MB` | `10240` | `0`–`10000000` MB (`0` = no limit) |
@@ -118,14 +107,10 @@ CA certificate or pinning the fingerprint.
 | `HSYNC_MASS_DELETE_THRESHOLD` | `50` | `0`–`100000` files |
 | `HSYNC_MASS_DELETE_PERCENT` | `50` | `0`–`100` percent |
 
-The mass-delete guard blocks an incoming deletion batch larger than the
-threshold or percent of the local files, and is the second safety net behind
-`HSYNC_DELETION_POLICY=keep`. It also stops a cycle that would send the other
-devices "this share is empty": a share that still tracks files while its disk
-holds none (for example a share whose disk is not mounted) is always a suspect
-state, whatever the thresholds say. A share that keeps its `.hsyncfolder` marker
-but loses too many files is still synchronized: a removal made while the
-service was stopped is a user decision.
+The mass-delete guard pauses a cycle that would delete more files than the
+threshold or percent of the local files, or that would tell the other devices
+"this share is empty" (for example when its disk is not mounted). It is the
+second safety net behind `HSYNC_DELETION_POLICY=keep`.
 
 ## Timing
 
@@ -153,5 +138,4 @@ service was stopped is a user decision.
 | `HSYNC_QUIET` | `false` | `true`, `false` |
 | `HSYNC_DRY_RUN` | `false` | `true`, `false` — log what would happen without transferring |
 
-The log file is `/mnt/HD/HD_a2/hsync/log/hsync.log`; **View log** in the web UI
-tails it.
+The log file is `/mnt/HD/HD_a2/hsync/log/hsync.log`; **View log** shows it.

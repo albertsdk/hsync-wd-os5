@@ -26,11 +26,11 @@ as a background service, with a small web UI reachable from the stock dashboard.
 
 | | Feature | What it means for you |
 | --- | --- | --- |
-| 🖥️ | **No SSH needed** | The web UI covers configuration, start/stop/restart, the log viewer, the ignore list, the trust store, the trash, a sync-state reset, and a ready-made "connect another device" command. |
+| 🖥️ | **No SSH needed** | The web UI covers configuration, start/stop/restart, the log, the ignore list, trusted servers and devices, the trash, a sync-state reset, and a ready-made "connect another device" command. |
 | 🗄️ | **A backup target by default** | Deletions made on other devices are never applied to the NAS (`HSYNC_DELETION_POLICY=keep`), so a mistake on a source host cannot empty the share. |
-| 🔀 | **Both HSYNC modes** | **p2p**: the NAS is a peer, optionally found across networks through a rendezvous node. **server**: the NAS is a client of your HSYNC Server. |
-| ⚙️ | **A real service** | The HSYNC client runs as a self-contained binary: Python is not required on the NAS. |
-| 💾 | **Survives upgrades** | Configuration, state, logs, and the trash live under `/mnt/HD/HD_a2/hsync` and are kept across package upgrades. |
+| 🔀 | **Both HSYNC modes** | **p2p**: the NAS is a peer, optionally found across networks through a discovery server. **server**: the NAS is a client of your HSYNC Server. |
+| ⚙️ | **A real service** | The client runs as a self-contained binary: Python is not required on the NAS. |
+| 💾 | **Survives upgrades** | Configuration, state, logs, and the trash live under `/mnt/HD/HD_a2/hsync` and are kept across upgrades. |
 | 🌍 | **11 languages** | The web UI follows the same language list as HSYNC Desktop. |
 
 ## Supported devices
@@ -40,17 +40,15 @@ as a background service, with a small web UI reachable from the stock dashboard.
 | ARMv7 (`armhf`) | My Cloud EX2 Ultra, My Cloud Mirror, My Cloud, WD Cloud |
 | amd64 | My Cloud EX2100, EX4100, DL2100, DL4100, PR2100, PR4100 |
 
-Firmware **My Cloud OS 5, version 5.27.100 or later** is required (the value the
-package declares in `packaging/Apkg/apkg.rc`). Python is **not** required on the
-NAS: the service ships as a self-contained binary.
+Firmware **My Cloud OS 5, version 5.27.100 or later** is required.
 
 ## Install
 
 > [!IMPORTANT]
 > **Match the exact model before downloading.** The release asset name starts
-> with the model family, for example `MyCloudEX2Ultra_hsync_<version>.bin`. The
-> CPU family must match the device; a package built for another model or
-> firmware may be rejected by the dashboard.
+> with the model, for example `MyCloudEX2Ultra_hsync_<version>.bin`. The CPU
+> family must match the device; a package built for another model may be
+> rejected by the dashboard.
 
 Download the `.bin` for your model from the
 [Releases page](https://github.com/albertsdk/hsync-wd-os5/releases) and follow
@@ -61,12 +59,11 @@ uninstalling, and what to do when the dashboard rejects a file.
 
 After the install, open the app and pick a mode:
 
-- **p2p** — the NAS and the other devices find each other on the local network.
-  Set the same share name (`HSYNC_BUCKET`) and shared password
-  (`HSYNC_P2P_PASSPHRASE`) everywhere; the **Connect another device** section
-  prints the command to run on the other machines.
-- **server** — point the NAS at an HSYNC Server with
-  `HSYNC_SERVER_URL` + `HSYNC_API_KEY`.
+- **p2p**: set the same share name (`HSYNC_BUCKET`) and shared password
+  (`HSYNC_P2P_PASSPHRASE`) on every device; the **Connect another device**
+  section prints the command to run on the other machines.
+- **server**: point the NAS at an HSYNC Server with `HSYNC_SERVER_URL` and
+  `HSYNC_API_KEY`.
 
 Then press **Save** and **Start**. The web UI tour is in
 [docs/usage.md](docs/usage.md); every field is described in
@@ -77,11 +74,11 @@ Then press **Save** and **Start**. The web UI tour is in
 | Guide | Content |
 | --- | --- |
 | [docs/installation.md](docs/installation.md) | Dashboard install, upgrade, uninstall, what stays on disk |
-| [docs/usage.md](docs/usage.md) | Web UI: modes, service controls, log viewer, ignore list, trust store, reset |
+| [docs/usage.md](docs/usage.md) | Web UI: modes, service controls, log, ignore list, trust store, trash, reset |
 | [docs/configuration.md](docs/configuration.md) | Every `HSYNC_*` key: meaning, default, allowed range |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Symptom → cause → fix |
 
-The HSYNC client itself (CLI, server mode, p2p internals) is documented in the
+The HSYNC client itself (CLI, server mode, p2p) is documented in the
 [client repository](https://github.com/albertsdk/hsync-client).
 
 ## Development

@@ -243,7 +243,12 @@ foreach (KEYS as $key) {
             break;
         case 'HSYNC_MAX_BW_UPLOAD':
         case 'HSYNC_MAX_BW_DOWNLOAD':
-            // Empty (unlimited) or a size with an explicit unit.
+            // Empty (unlimited) or a size with an explicit unit. The form
+            // labels the field in MB/s, so a bare number is read as MB: the
+            // client itself requires a unit.
+            if (preg_match('/^[0-9]+(\.[0-9]+)?$/', $val)) {
+                $val .= 'MB';
+            }
             if ($val !== '' && !preg_match('/^[0-9]+(\.[0-9]+)?\s*(B|K|KB|KiB|M|MB|MiB|G|GB|GiB|T|TB|TiB)$/i', $val)) {
                 $val = '';
             }

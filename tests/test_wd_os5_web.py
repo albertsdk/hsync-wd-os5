@@ -520,6 +520,41 @@ def test_config_set_enforces_the_password_floor(tmp_path: Path) -> None:
         assert "HSYNC_P2P_KEY" not in written
 
 
+@requires_php
+def test_config_set_reads_a_bare_bandwidth_as_mb(tmp_path: Path) -> None:
+    """The form labels the limits in MB/s, so ``4`` must not become unlimited."""
+    env_file = tmp_path / "hsync.env"
+    prepend = tmp_path / "prepend.php"
+    prepend.write_text(
+        "<?php\n"
+        f"define('HSYNC_ENV', '{env_file}');\n"
+        f"define('HSYNC_CONFIG', '{tmp_path}');\n"
+        "$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+        "$_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';\n"
+        "$_POST = ['HSYNC_MODE' => 'p2p', 'HSYNC_MAX_BW_UPLOAD' => '4',"
+        " 'HSYNC_MAX_BW_DOWNLOAD' => '1.5'];\n",
+        encoding="utf-8",
+    )
+    subprocess.run(
+        [
+            "php",
+            "-d",
+            f"auto_prepend_file={prepend}",
+            "-d",
+            "display_errors=0",
+            str(WEB / "config_set.php"),
+        ],
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    written = dict(
+        re.findall(r"^(HSYNC_[A-Z0-9_]+)='([^']*)'$", env_file.read_text(), re.MULTILINE)
+    )
+    assert written["HSYNC_MAX_BW_UPLOAD"] == "4MB"
+    assert written["HSYNC_MAX_BW_DOWNLOAD"] == "1.5MB"
+
+
 # ── the local trash (ADR-0056, ADR 007) ────────────────────────────────
 @requires_php
 def test_config_set_validates_the_trash_keys(tmp_path: Path) -> None:
