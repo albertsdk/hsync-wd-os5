@@ -186,11 +186,11 @@ RUN set -eux; \
 # Runtime dependencies for the produced binary + tooling for PyInstaller +
 # build dependencies needed to compile native Python extensions from source.
 #
-# Why the *-dev packages and perl: on ARMv7, PyPI does not publish ``armv7l``
-# wheels for ``cryptography`` (a direct project dependency, pinned >=48,<50),
-# so it is compiled from source — which needs ``gcc`` + ``libffi-dev`` plus a
-# Rust toolchain and OpenSSL 3 (built from source below, since Buster ships
-# only 1.1.1). ``perl`` is required to configure the OpenSSL source tree. On
+# Why the *-dev packages and perl: on ARMv7, the only ``armv7l`` wheel PyPI
+# publishes for ``cryptography`` (a direct project dependency) requires glibc
+# 2.31, above buster's 2.28, so it is compiled from source — which needs
+# ``gcc`` + ``libffi-dev`` plus a Rust toolchain and OpenSSL 3 (built from
+# source below, since Buster ships only 1.1.1). ``perl`` is required to configure the OpenSSL source tree. On
 # amd64 the binary wheels are available (manylinux2014, glibc ≥ 2.17 —
 # satisfied by buster) so these build packages are unused but harmless.
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -215,8 +215,8 @@ COPY --from=python-builder /opt/python3.12 /opt/python3.12
 
 # Rust toolchain — ``cryptography`` >= 35 uses pyo3 for its native modules.
 # Debian Buster ships rustc 1.41 in apt, which is too old; ``cryptography``
-# 48 in particular requires rustc >= 1.83. rustup is pinned to 1.29.1 and the
-# toolchain to 1.84.0 (``minimal`` profile keeps the layer small); rustup-init
+# 51 in particular requires rustc >= 1.85. rustup is pinned to 1.29.1 and the
+# toolchain to 1.85.0 (``minimal`` profile keeps the layer small); rustup-init
 # is fetched for the target arch and its SHA256 verified, instead of piping the
 # remote https://sh.rustup.rs script into a shell.
 ARG TARGETARCH
@@ -245,7 +245,7 @@ RUN set -eux; \
     test -s /tmp/rustup-init; \
     echo "${rust_sha}  /tmp/rustup-init" | sha256sum -c -; \
     chmod +x /tmp/rustup-init; \
-    /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.84.0; \
+    /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.85.0; \
     rm -f /tmp/rustup-init; \
     rustc --version; \
     cargo --version
