@@ -35,6 +35,8 @@
     "note.deletion_policy": "„Dateien hier nie löschen“ behält auf diesem NAS jede von einem Client gelöschte Datei. Mit „Löschungen anwenden“ werden Löschungen von Clients auch hier angewendet; beim Speichern wird eine Bestätigung verlangt.",
     "field.compression": "Komprimierung aktivieren",
     "field.delta_enabled": "Delta-Übertragung aktivieren",
+    "field.early_transfer": "Vorzeitige Übertragung großer Dateien",
+    "note.early_transfer": "Beginnt nach Möglichkeit, große Dateien zu übertragen, während sie noch geschrieben werden. Auf anderen Geräten erscheinen sie erst, wenn sie vollständig sind. Aktiviere sie auf jedem Gerät, das Dateien vorzeitig senden oder empfangen soll. Die anderen erhalten sie weiterhin, sobald das Schreiben abgeschlossen ist.",
     "field.dry_run": "Simulationsmodus",
     "note.simulate": "Der Simulationsmodus zeigt jeden Lauf, ohne etwas zu übertragen oder zu löschen.",
     "field.interval": "Regelmäßige Vollprüfung (s, 0 = deaktiviert)",

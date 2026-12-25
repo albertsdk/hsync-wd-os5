@@ -110,6 +110,7 @@ fi
 : "${HSYNC_DELTA_ENABLED:=true}"
 : "${HSYNC_DELTA_MIN_FILE_SIZE:=256}"
 : "${HSYNC_DELTA_MIN_FILE_SIZE_P2P:=1024}"
+: "${HSYNC_EARLY_TRANSFER:=false}"
 : "${HSYNC_MAX_BW_UPLOAD:=}"
 : "${HSYNC_MAX_BW_DOWNLOAD:=}"
 : "${HSYNC_MIN_FREE_DISK:=500MB}"
@@ -226,6 +227,7 @@ fi
 [ "${HSYNC_DELETION_POLICY}" = "keep" ] && set -- "$@" --deletion-policy keep
 [ "${HSYNC_COMPRESSION_ENABLED}" = "false" ] && set -- "$@" --no-compression
 [ "${HSYNC_DELTA_ENABLED}" = "false" ] && set -- "$@" --no-delta
+[ "${HSYNC_EARLY_TRANSFER}" = "true" ] && set -- "$@" --early-transfer
 [ "${HSYNC_DRY_RUN}" = "true" ]        && set -- "$@" --dry-run
 set -- "$@" --sync-direction "${HSYNC_SYNC_DIRECTION}"
 # Relative subfolder only: an absolute path would escape the bucket root.

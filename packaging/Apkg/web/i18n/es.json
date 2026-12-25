@@ -35,6 +35,8 @@
     "note.deletion_policy": "«No eliminar nunca archivos aquí» conserva en este NAS todos los archivos que elimina un cliente. Al elegir «Aplicar eliminaciones», las eliminaciones de los clientes se aplicarán también aquí; al guardar se pedirá confirmación.",
     "field.compression": "Activar la compresión",
     "field.delta_enabled": "Activar la transferencia delta",
+    "field.early_transfer": "Transferencia anticipada de archivos grandes",
+    "note.early_transfer": "Cuando es posible, empieza a transferir los archivos grandes mientras aún se están escribiendo. En los demás dispositivos aparecen solo cuando están completos. Actívala en cada dispositivo que deba enviar o recibir archivos de forma anticipada. Los demás los reciben igualmente cuando termina la escritura.",
     "field.dry_run": "Modo simulación",
     "note.simulate": "El modo simulación muestra cada ciclo sin transferir ni eliminar nada.",
     "field.interval": "Comprobación completa periódica (s, 0 = desactivado)",

@@ -185,6 +185,9 @@ HSYNC_DELTA_ENABLED="true"
 # Delta floors in KB; files at least this large use block-level sync.
 HSYNC_DELTA_MIN_FILE_SIZE="256"
 HSYNC_DELTA_MIN_FILE_SIZE_P2P="1024"
+# Transfer large files while they are still being written, when possible.
+# Enable it on every device that should send or receive files early.
+HSYNC_EARLY_TRANSFER="false"
 HSYNC_MAX_BW_UPLOAD=""
 HSYNC_MAX_BW_DOWNLOAD=""
 HSYNC_MIN_FREE_DISK="500MB"

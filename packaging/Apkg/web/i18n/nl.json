@@ -35,6 +35,8 @@
     "note.deletion_policy": "\"Nooit bestanden verwijderen hier\" bewaart op deze NAS elk bestand dat een client verwijdert. Kiest u ‘Verwijderingen toepassen’, dan worden verwijderingen van clients ook hier toegepast; bij opslaan wordt om bevestiging gevraagd.",
     "field.compression": "Compressie inschakelen",
     "field.delta_enabled": "Delta-overdracht inschakelen",
+    "field.early_transfer": "Grote bestanden vervroegd overdragen",
+    "note.early_transfer": "Begint waar mogelijk met het overdragen van grote bestanden terwijl ze nog worden geschreven. Ze verschijnen pas op andere apparaten wanneer ze compleet zijn. Schakel dit in op elk apparaat dat bestanden vervroegd moet verzenden of ontvangen. De andere ontvangen ze nog steeds zodra het schrijven is voltooid.",
     "field.dry_run": "Simulatiemodus",
     "note.simulate": "De simulatiemodus toont elke ronde zonder iets te verzenden of te verwijderen.",
     "field.interval": "Periodieke volledige controle (s, 0 = uitgeschakeld)",

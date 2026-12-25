@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A **Device name** field (`HSYNC_DEVICE_NAME`), translated in every language the
   selector offers: the name other devices show for the NAS, its host name when empty.
 - The trusted-devices list shows each device's name and device ID.
+- An **Early transfer of large files** checkbox (`HSYNC_EARLY_TRANSFER`, off by
+  default), translated in every language the selector offers: when possible, large
+  files are transferred while they are still being written.
 
 ### Changed
 

@@ -35,6 +35,8 @@
     "note.deletion_policy": "„Nigdy nie usuwaj plików tutaj” zachowuje na tym NAS każdy plik usunięty przez klienta. Po wybraniu „Zastosuj usuwanie” usunięcia z klientów będą stosowane również tutaj; zapis poprosi o potwierdzenie.",
     "field.compression": "Włącz kompresję",
     "field.delta_enabled": "Włącz transfer delta",
+    "field.early_transfer": "Wcześniejszy transfer dużych plików",
+    "note.early_transfer": "Jeśli to możliwe, rozpoczyna przesyłanie dużych plików jeszcze w trakcie ich zapisywania. Na innych urządzeniach pojawiają się dopiero, gdy są kompletne. Włącz tę opcję na każdym urządzeniu, które ma wcześniej wysyłać lub odbierać pliki. Pozostałe nadal otrzymają je po zakończeniu zapisu.",
     "field.dry_run": "Tryb symulacji",
     "note.simulate": "Tryb symulacji pokazuje każdy cykl bez przesyłania i usuwania.",
     "field.interval": "Okresowe pełne sprawdzenie (s, 0 = wyłączone)",

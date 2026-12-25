@@ -35,6 +35,8 @@
     "note.deletion_policy": "« Ne jamais supprimer de fichiers ici » conserve sur ce NAS chaque fichier supprimé par un client. En choisissant « Appliquer les suppressions », les suppressions des clients s'appliquent aussi ici ; l'enregistrement demande confirmation.",
     "field.compression": "Activer la compression",
     "field.delta_enabled": "Activer le transfert delta",
+    "field.early_transfer": "Transfert anticipé des fichiers volumineux",
+    "note.early_transfer": "Lorsque c’est possible, commence à transférer les fichiers volumineux pendant leur écriture. Ils n’apparaissent sur les autres appareils qu’une fois complets. Activez-le sur chaque appareil qui doit envoyer ou recevoir des fichiers par anticipation. Les autres les reçoivent tout de même une fois l’écriture terminée.",
     "field.dry_run": "Mode simulation",
     "note.simulate": "Le mode simulation affiche chaque cycle sans rien transférer ni supprimer.",
     "field.interval": "Vérification complète périodique (s, 0 = désactivé)",

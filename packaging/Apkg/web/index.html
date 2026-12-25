@@ -652,6 +652,11 @@
             <span data-i18n="field.delta_enabled">Enable delta transfer</span>
         </label>
         <label class="hsync-label hsync-check">
+            <input type="checkbox" name="HSYNC_EARLY_TRANSFER" id="HSYNC_EARLY_TRANSFER">
+            <span data-i18n="field.early_transfer">Early transfer of large files</span>
+        </label>
+        <p class="hsync-note" data-i18n="note.early_transfer">When possible, starts transferring large files while they are still being written. They appear on other devices only when complete. Enable it on every device that should send or receive files early. The others still receive them once writing has finished.</p>
+        <label class="hsync-label hsync-check">
             <input type="checkbox" name="HSYNC_DRY_RUN" id="HSYNC_DRY_RUN">
             <span data-i18n="field.dry_run">Simulation Mode</span>
         </label>

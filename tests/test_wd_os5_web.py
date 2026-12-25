@@ -370,6 +370,7 @@ def test_defaults_match_the_desktop_reference() -> None:
         "HSYNC_SERVER_TRUST": "auto",
         "HSYNC_RENDEZVOUS_SERVER_TRUST": "auto",
         "HSYNC_COMPRESSION_ENABLED": "true",
+        "HSYNC_EARLY_TRANSFER": "false",
         "HSYNC_PREFER_MASTER": "false",
         "HSYNC_NEVER_MASTER": "false",
         "HSYNC_AUTOTUNE": "true",

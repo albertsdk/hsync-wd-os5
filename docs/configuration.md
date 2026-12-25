@@ -100,6 +100,7 @@ CA certificate or pinning the fingerprint.
 | `HSYNC_DELTA_ENABLED` | `true` | `true`, `false` — block-level delta transfer |
 | `HSYNC_DELTA_MIN_FILE_SIZE` | `256` | `0`–`1048576` KB |
 | `HSYNC_DELTA_MIN_FILE_SIZE_P2P` | `1024` | `0`–`1048576` KB |
+| `HSYNC_EARLY_TRANSFER` | `false` | `true`, `false` — when possible, transfer large files while they are still being written; enable it on every device that should send or receive files early |
 | `HSYNC_MAX_BW_UPLOAD` | empty | empty (unlimited) or a size with a unit (`500KB`, `2MB`, `1.5GB`); a bare number is read as MB |
 | `HSYNC_MAX_BW_DOWNLOAD` | empty | empty (unlimited) or a size with a unit |
 | `HSYNC_MIN_FREE_DISK` | `500MB` | a size with a unit, or `0` to disable the check |

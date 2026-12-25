@@ -35,6 +35,8 @@
     "note.deletion_policy": "«Nunca excluir ficheiros aqui» mantém neste NAS todos os ficheiros eliminados por um cliente. Ao escolher «Aplicar exclusões», as exclusões dos clientes passam a ser aplicadas aqui; ao guardar é pedida confirmação.",
     "field.compression": "Ativar a compressão",
     "field.delta_enabled": "Ativar a transferência delta",
+    "field.early_transfer": "Transferência antecipada de ficheiros grandes",
+    "note.early_transfer": "Quando possível, começa a transferir os ficheiros grandes enquanto ainda estão a ser escritos. Só aparecem nos outros dispositivos quando estão completos. Ative-a em todos os dispositivos que devam enviar ou receber ficheiros antecipadamente. Os outros continuam a recebê-los quando a escrita termina.",
     "field.dry_run": "Modo de simulação",
     "note.simulate": "O modo de simulação mostra cada ciclo sem transferir nem eliminar nada.",
     "field.interval": "Verificação completa periódica (s, 0 = desativado)",
