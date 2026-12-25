@@ -28,6 +28,7 @@ as a background service, with a small web UI reachable from the stock dashboard.
 | --- | --- | --- |
 | 🖥️ | **No SSH needed** | The web UI covers configuration, start/stop/restart, the log, the ignore list, trusted servers and devices, the trash, a sync-state reset, and a ready-made "connect another device" command. |
 | 🗄️ | **A backup target by default** | Deletions made on other devices are never applied to the NAS (`HSYNC_DELETION_POLICY=keep`), so a mistake on a source host cannot empty the share. |
+| 🎬 | **Recordings arrive as they are made** | With *Early transfer of large files*, the NAS copies a large file while the other device is still writing it, and shows it only when complete. Off by default; enable it on every device that should send or receive early. |
 | 🔀 | **Both HSYNC modes** | **p2p**: the NAS is a peer, optionally found across networks through a discovery server. **server**: the NAS is a client of your HSYNC Server. |
 | ⚙️ | **A real service** | The client runs as a self-contained binary: Python is not required on the NAS. |
 | 💾 | **Survives upgrades** | Configuration, state, logs, and the trash live under `/mnt/HD/HD_a2/hsync` and are kept across upgrades. |

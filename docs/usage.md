@@ -41,6 +41,14 @@ Fields of the other mode are hidden; they are kept but not used.
 
 Every field is documented in [configuration.md](configuration.md).
 
+## Receive large files while they are being written
+
+Select **Early transfer of large files** to let the NAS copy a recording or a
+long export while the other device is still writing it. Enable the same option on
+that device too, press **Save**, then **Restart**. The file appears in the folder
+only when it is complete. In p2p mode a shared password is required. The copy
+uses free space on the NAS from the start.
+
 ## Connect another device
 
 The **Connect another device** section prints the `hsync` command that joins a
