@@ -1,6 +1,7 @@
 {
     "app.title": "HSYNC",
     "section.mode": "Modus",
+    "section.device": "Dit apparaat",
     "section.paths": "Share en pad",
     "section.behaviour": "Synchronisatiemodus",
     "section.timing": "Tijden en intervallen",
@@ -19,6 +20,8 @@
     "mode.p2p": "p2p (peer-to-peer)",
     "mode.server": "Server (centrale HSYNC-server)",
     "field.path": "Lokale map",
+    "field.device_name": "Apparaatnaam (leeg = hostnaam van de NAS)",
+    "note.device_name": "De naam waaronder andere apparaten deze NAS tonen. Een gewijzigde naam wordt gebruikt zodra de service opnieuw start.",
     "field.bucket": "Naam van de share",
     "field.subdir": "Alleen een specifieke submap synchroniseren",
     "field.ignore_patterns": "Extra uitsluitingspatronen",

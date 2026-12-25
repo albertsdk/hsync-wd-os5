@@ -64,6 +64,7 @@ fi
 # deletions from the clients are never applied (HSYNC_DELETION_POLICY=keep)
 # and the backup cannot lose files because a source host removed them.
 : "${HSYNC_MODE:=p2p}"
+: "${HSYNC_DEVICE_NAME:=}"
 : "${HSYNC_PATH:=${HSYNC_DATA_DIR}}"
 : "${HSYNC_BUCKET:=my-bucket}"
 : "${HSYNC_SYNC_DIRECTION:=bidirectional}"
@@ -281,6 +282,7 @@ fi
 # add its export below as well — a sourced variable that is never exported is
 # invisible to the nohup'd binary.
 # ---------------------------------------------------------------------------
+export HSYNC_DEVICE_NAME
 export HSYNC_API_KEY
 export HSYNC_P2P_PASSPHRASE
 export HSYNC_P2P_SERVE_BLOCKS

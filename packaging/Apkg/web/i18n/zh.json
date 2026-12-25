@@ -1,6 +1,7 @@
 {
     "app.title": "HSYNC",
     "section.mode": "模式",
+    "section.device": "此设备",
     "section.paths": "共享与路径",
     "section.behaviour": "同步模式",
     "section.timing": "时间与间隔",
@@ -19,6 +20,8 @@
     "mode.p2p": "p2p（点对点）",
     "mode.server": "服务器（中央 HSYNC 服务器）",
     "field.path": "本地文件夹",
+    "field.device_name": "设备名称（留空 = NAS 主机名）",
+    "note.device_name": "其他设备显示此 NAS 时使用的名称。更改后的名称在服务下次启动时生效。",
     "field.bucket": "共享名称",
     "field.subdir": "仅同步指定子文件夹",
     "field.ignore_patterns": "额外的排除规则",

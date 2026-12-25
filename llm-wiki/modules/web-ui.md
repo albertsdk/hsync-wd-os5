@@ -34,6 +34,8 @@ Config flow: `config_get.php` → `app.js::applyConfig` → form → `app.js::co
 - i18n: the English dictionary equals the inline `data-i18n` fallback text
   (`test_inline_labels_match_the_dictionary`), and every locale in `app.js::SUPPORTED`
   carries the same keys — a new string goes into **all** languages.
+- `HSYNC_DEVICE_NAME` is validated in `config_set.php` with the grammar of
+  `hsync-common/hsync_common/device_name.py`: the client refuses to start on an invalid name.
 - Placeholder text uses a muted colour distinct from input text (WCAG AA), so an empty
   field is never mistaken for a filled one.
 - `config_set.php::STARTUP_ONLY_KEYS` (the trash keys) are read once by the daemon: when

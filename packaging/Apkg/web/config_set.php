@@ -61,7 +61,7 @@ if ($post === [] && $_POST !== []) {
 }
 
 const KEYS = [
-    'HSYNC_MODE', 'HSYNC_PATH', 'HSYNC_BUCKET',
+    'HSYNC_MODE', 'HSYNC_DEVICE_NAME', 'HSYNC_PATH', 'HSYNC_BUCKET',
     'HSYNC_SYNC_DIRECTION', 'HSYNC_FILTER_PATH', 'HSYNC_IGNORE_PATTERNS',
     'HSYNC_P2P_GROUP', 'HSYNC_P2P_PASSPHRASE', 'HSYNC_P2P_PORT',
     'HSYNC_PREFER_MASTER', 'HSYNC_NEVER_MASTER',
@@ -124,6 +124,15 @@ foreach (KEYS as $key) {
     switch ($key) {
         case 'HSYNC_MODE':
             if (!in_array($val, ['p2p', 'server'], true)) $val = 'p2p';
+            break;
+        case 'HSYNC_DEVICE_NAME':
+            // Same grammar as the client (hsync_common/device_name.py), which
+            // refuses to start on an invalid name. Empty = the NAS host name.
+            $val = trim((string)preg_replace('/[\s\x{85}\p{Z}]+/u', ' ', $val));
+            if (!preg_match('/^.{1,64}$/us', $val)
+                || preg_match('/[\x{00}-\x{1F}\x{7F}-\x{9F}\x{AD}\x{61C}\x{180E}\x{200B}-\x{200F}\x{2028}-\x{202E}\x{2060}-\x{206F}\x{FEFF}\x{FFF9}-\x{FFFB}\x{E0000}-\x{E007F}]/u', $val)) {
+                $val = '';
+            }
             break;
         case 'HSYNC_PATH':
             // Absolute path without traversal; anything else keeps the default.

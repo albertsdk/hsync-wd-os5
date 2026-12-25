@@ -1,6 +1,7 @@
 {
     "app.title": "HSYNC",
     "section.mode": "モード",
+    "section.device": "このデバイス",
     "section.paths": "共有とパス",
     "section.behaviour": "同期モード",
     "section.timing": "時間と間隔",
@@ -19,6 +20,8 @@
     "mode.p2p": "p2p（ピアツーピア）",
     "mode.server": "サーバー（中央 HSYNC サーバー）",
     "field.path": "ローカルフォルダー",
+    "field.device_name": "デバイス名（空欄 = NAS のホスト名）",
+    "note.device_name": "他のデバイスに表示されるこの NAS の名前です。変更した名前は、サービスの次回起動時から使用されます。",
     "field.bucket": "共有名",
     "field.subdir": "特定のサブフォルダーのみ同期",
     "field.ignore_patterns": "追加の除外パターン",

@@ -443,6 +443,50 @@ def test_config_set_clamps_ranges(tmp_path: Path) -> None:
     assert "HSYNC_VERBOSE" in group_line and group_line.count("=") == 1
 
 
+@requires_php
+@pytest.mark.parametrize(
+    ("typed", "stored"),
+    [
+        ("  Ufficio   NAS ", "Ufficio NAS"),
+        ("Zoë's NAS 🏠", "Zoë's NAS 🏠"),
+        ("é" * 64, "é" * 64),
+        ("é" * 65, ""),
+        ("NAS\u202egnp", ""),
+        ("", ""),
+    ],
+)
+def test_config_set_validates_the_device_name(tmp_path: Path, typed: str, stored: str) -> None:
+    """The stored name is one the client accepts, or empty (the NAS host name)."""
+    import base64
+
+    env_file = tmp_path / "hsync.env"
+    prepend = tmp_path / "prepend.php"
+    encoded = base64.b64encode(typed.encode()).decode()
+    prepend.write_text(
+        "<?php\n"
+        f"define('HSYNC_ENV', '{env_file}');\n"
+        f"define('HSYNC_CONFIG', '{tmp_path}');\n"
+        "$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+        "$_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';\n"
+        f"$_POST = ['HSYNC_DEVICE_NAME' => base64_decode('{encoded}')];\n",
+        encoding="utf-8",
+    )
+    command = ["php", "-d", f"auto_prepend_file={prepend}", "-d", "display_errors=0"]
+    subprocess.run([*command, str(WEB / "config_set.php")], capture_output=True, check=True)
+    shown = subprocess.run(
+        ["sh", "-c", f'. "{env_file}"; printf %s "$HSYNC_DEVICE_NAME"'],
+        capture_output=True,
+        check=True,
+    )
+    assert shown.stdout.decode() == stored
+
+
+def test_device_name_reaches_the_launcher() -> None:
+    """The seeded key is exported, so the daemon reads it from its environment."""
+    assert 'HSYNC_DEVICE_NAME=""' in (PKG / "install.sh").read_text(encoding="utf-8")
+    assert "export HSYNC_DEVICE_NAME" in (PKG / "start.sh").read_text(encoding="utf-8")
+
+
 # ── shared password (desktop parity) ───────────────────────────────────
 def test_p2p_password_is_wired_end_to_end() -> None:
     """The NAS manages HSYNC_P2P_PASSPHRASE (12+), not a 32-char raw key."""

@@ -516,10 +516,11 @@
             }
             entries.forEach((entry) => {
                 const row = document.createElement('div');
-                const host = entry.host || '';
+                const host = entry.host || entry.cid || '';
                 const port = entry.port ? ':' + entry.port : '';
                 const extra = entry.peer || entry.bucket || '';
-                row.textContent = (host + port + ' ' + extra).trim() + '  ' + (entry.fingerprint || '');
+                const name = entry.name ? entry.name + ' · ' : '';
+                row.textContent = name + (host + port + ' ' + extra).trim() + '  ' + (entry.fingerprint || '');
                 list.appendChild(row);
             });
         } catch (e) {

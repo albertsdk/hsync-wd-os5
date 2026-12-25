@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A **Device name** field (`HSYNC_DEVICE_NAME`), translated in every language the
+  selector offers: the name other devices show for the NAS, its host name when empty.
+- The trusted-devices list shows each device's name and device ID.
+
 ### Changed
 
 - The package builder installs Rust 1.85, which cryptography 51 needs to compile

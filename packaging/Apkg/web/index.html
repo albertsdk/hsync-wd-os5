@@ -381,6 +381,16 @@
 -->
 <div id="hsync-config-form">
 
+    <!-- Device ----------------------------------------------------- -->
+    <div class="hsync-section">
+        <div class="hsync-legend" data-i18n="section.device">This device</div>
+        <label class="hsync-label">
+            <span data-i18n="field.device_name">Device name (empty = NAS host name)</span>
+            <input type="text" name="HSYNC_DEVICE_NAME" id="HSYNC_DEVICE_NAME" maxlength="64" placeholder="Office NAS">
+        </label>
+        <p class="hsync-note" data-i18n="note.device_name">The name other devices show for this NAS. A changed name is used when the service starts again.</p>
+    </div>
+
     <!-- Mode ------------------------------------------------------- -->
     <div class="hsync-section">
         <div class="hsync-legend" data-i18n="section.mode">Mode</div>

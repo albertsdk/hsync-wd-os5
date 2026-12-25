@@ -27,6 +27,7 @@ variables. Their client-side meaning is documented in the
 | Key | Default | Allowed values |
 | --- | --- | --- |
 | `HSYNC_MODE` | `p2p` | `p2p`, `server` |
+| `HSYNC_DEVICE_NAME` | empty | name other devices show for this NAS, at most 64 characters, no control or invisible characters; empty uses the NAS host name |
 | `HSYNC_PATH` | `/mnt/HD/HD_a2/hsync/data` | absolute path without `..` |
 | `HSYNC_BUCKET` | `my-bucket` | letters, digits, `_`, `-`; must start and end alphanumeric |
 | `HSYNC_SYNC_DIRECTION` | `bidirectional` | `bidirectional`, `upload-only`, `download-only` |

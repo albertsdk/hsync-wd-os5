@@ -1,6 +1,7 @@
 {
     "app.title": "HSYNC",
     "section.mode": "Tryb",
+    "section.device": "To urządzenie",
     "section.paths": "Udział i ścieżka",
     "section.behaviour": "Tryb synchronizacji",
     "section.timing": "Czasy i interwały",
@@ -19,6 +20,8 @@
     "mode.p2p": "p2p (bezpośrednio między urządzeniami)",
     "mode.server": "Serwer (centralny serwer HSYNC)",
     "field.path": "Folder lokalny",
+    "field.device_name": "Nazwa urządzenia (puste = nazwa hosta NAS)",
+    "note.device_name": "Nazwa, pod którą inne urządzenia pokazują ten serwer NAS. Zmieniona nazwa obowiązuje od następnego uruchomienia usługi.",
     "field.bucket": "Nazwa udziału",
     "field.subdir": "Synchronizuj tylko wybrany podfolder",
     "field.ignore_patterns": "Dodatkowe wzorce wykluczeń",

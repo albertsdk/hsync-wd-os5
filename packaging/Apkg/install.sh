@@ -91,6 +91,9 @@ if [ ! -f "${HSYNC_ENV_FILE}" ]; then
 # Mode: p2p | server
 HSYNC_MODE="p2p"
 
+# Name other devices see for this NAS (at most 64 characters; empty = the NAS host name).
+HSYNC_DEVICE_NAME=""
+
 # Local folder to synchronize.
 HSYNC_PATH="${HSYNC_DATA_DIR}"
 
@@ -106,7 +109,7 @@ HSYNC_FILTER_PATH=""
 # Extra gitignore-style patterns, comma-separated (layered on .hsyncignore).
 HSYNC_IGNORE_PATTERNS=""
 
-# p2p mode. The transport is HTTPS/WSS-only (protocol p2p/1): the master keeps
+# p2p mode. The transport is HTTPS/WSS-only: the master keeps
 # a persistent identity and slaves pin its fingerprint (TOFU).
 HSYNC_P2P_GROUP="my-group"
 # Random shared password generated at install time (at least 12 characters);
