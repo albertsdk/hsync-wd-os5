@@ -28,8 +28,8 @@ settings live in `HSYNC_ENV_FILE`.
   non-numeric or empty argument; enums are re-validated with `case`.
 - The subcommand (from `HSYNC_MODE`) comes first; `server` mode aborts without
   `HSYNC_SERVER_URL`.
-- `--prefer-master` is added only for `bidirectional` direction (the client rejects
-  other combinations).
+- `--prefer-master` is added only for `bidirectional` direction and without
+  `HSYNC_FILTER_PATH` (the client rejects other combinations).
 - Delta floors: KB in the config, bytes on the flag.
 - `HSYNC_INTERVAL=0` is expressed as exported `HSYNC_RESYNC=0` (the client has no CLI "off").
 - Secrets (`HSYNC_API_KEY`, `HSYNC_P2P_PASSPHRASE`) and env-only settings (rendezvous,

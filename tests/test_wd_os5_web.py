@@ -331,6 +331,44 @@ def test_inline_labels_match_the_dictionary() -> None:
     assert not mismatches, mismatches
 
 
+@pytest.mark.parametrize(
+    ("direction", "subdir", "expected"),
+    [
+        ("bidirectional", "", ["--prefer-master"]),
+        ("bidirectional", "/etc", ["--prefer-master"]),
+        ("bidirectional", "docs", ["--subdir", "docs"]),
+        ("upload-only", "", []),
+    ],
+)
+def test_start_sh_never_passes_a_role_the_client_refuses(
+    direction: str, subdir: str, expected: list[str]
+) -> None:
+    """--prefer-master with --subdir or a one-way direction aborts the client."""
+    start = (PKG / "start.sh").read_text(encoding="utf-8")
+    blocks = [
+        re.search(pattern, start, re.MULTILINE | re.DOTALL)
+        for pattern in (
+            r'^case "\$\{HSYNC_FILTER_PATH\}" in.*?^esac$',
+            r'^ +if \[ "\$\{HSYNC_PREFER_MASTER\}".*?^ +fi$',
+            r'^\[ -n "\$\{HSYNC_FILTER_PATH\}" \][^\n]*$',
+        )
+    ]
+    assert all(blocks)
+    script = "\n".join(["set --", *(b.group(0) for b in blocks if b), "printf '%s\\n' \"$@\""])
+    result = subprocess.run(
+        ["sh", "-c", script],
+        env={
+            "HSYNC_PREFER_MASTER": "true",
+            "HSYNC_SYNC_DIRECTION": direction,
+            "HSYNC_FILTER_PATH": subdir,
+        },
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.split() == expected
+
+
 def test_no_numeric_flag_receives_an_empty_value() -> None:
     """The launcher guards every numeric flag and disables the resync explicitly."""
     start = (PKG / "start.sh").read_text(encoding="utf-8")

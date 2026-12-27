@@ -154,6 +154,11 @@ case "${HSYNC_RENDEZVOUS_TRANSPORT}" in
     *) HSYNC_RENDEZVOUS_TRANSPORT=auto ;;
 esac
 
+# Relative subfolder only: an absolute path would escape the bucket root.
+case "${HSYNC_FILTER_PATH}" in
+    /*) HSYNC_FILTER_PATH= ;;
+esac
+
 mkdir -p "${HSYNC_LOG_DIR}" "${HSYNC_RUN_DIR}" "${HSYNC_PATH}"
 
 # ---------------------------------------------------------------------------
@@ -197,8 +202,10 @@ case "${HSYNC_MODE}" in
         # abort the startup, so the client's own default applies instead.
         is_uint_gt0 "${HSYNC_PEER_RENDEZVOUS_TIMEOUT}"      && set -- "$@" --peer-rendezvous-timeout "${HSYNC_PEER_RENDEZVOUS_TIMEOUT}"
         # A p2p master is always bidirectional, so "prefer master" cannot be
-        # combined with a one-way direction (the client rejects that pair).
-        if [ "${HSYNC_PREFER_MASTER}" = "true" ] && [ "${HSYNC_SYNC_DIRECTION}" = "bidirectional" ]; then
+        # combined with a one-way direction (the client rejects that pair). It
+        # also serves its whole folder, so a subfolder filter excludes the role.
+        if [ "${HSYNC_PREFER_MASTER}" = "true" ] && [ "${HSYNC_SYNC_DIRECTION}" = "bidirectional" ] \
+            && [ -z "${HSYNC_FILTER_PATH}" ]; then
             set -- "$@" --prefer-master
         fi
         [ "${HSYNC_NEVER_MASTER}" = "true" ]          && set -- "$@" --never-master
@@ -230,11 +237,7 @@ fi
 [ "${HSYNC_EARLY_TRANSFER}" = "true" ] && set -- "$@" --early-transfer
 [ "${HSYNC_DRY_RUN}" = "true" ]        && set -- "$@" --dry-run
 set -- "$@" --sync-direction "${HSYNC_SYNC_DIRECTION}"
-# Relative subfolder only: an absolute path would escape the bucket root.
-case "${HSYNC_FILTER_PATH}" in
-    ''|/*) ;;
-    *) set -- "$@" --subdir "${HSYNC_FILTER_PATH}" ;;
-esac
+[ -n "${HSYNC_FILTER_PATH}" ]          && set -- "$@" --subdir "${HSYNC_FILTER_PATH}"
 if [ -n "${HSYNC_IGNORE_PATTERNS}" ]; then
     _old_ifs=$IFS
     IFS=','

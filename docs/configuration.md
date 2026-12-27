@@ -31,7 +31,7 @@ variables. Their client-side meaning is documented in the
 | `HSYNC_PATH` | `/mnt/HD/HD_a2/hsync/data` | absolute path without `..` |
 | `HSYNC_BUCKET` | `my-bucket` | letters, digits, `_`, `-`; must start and end alphanumeric |
 | `HSYNC_SYNC_DIRECTION` | `bidirectional` | `bidirectional`, `upload-only`, `download-only` |
-| `HSYNC_FILTER_PATH` | empty | path relative to the shared folder; empty syncs everything |
+| `HSYNC_FILTER_PATH` | empty | path relative to the shared folder; empty syncs everything. In `p2p` mode a NAS with a subfolder never becomes the primary, which serves the whole folder |
 | `HSYNC_IGNORE_PATTERNS` | empty | comma-separated gitignore-style patterns (at most 50) |
 
 ## p2p mode
@@ -41,7 +41,7 @@ variables. Their client-side meaning is documented in the
 | `HSYNC_P2P_GROUP` | `my-group` | free text, identical on every device |
 | `HSYNC_P2P_PASSPHRASE` | random 24 characters at install time | at least 12 characters; empty disables authenticated p2p writes |
 | `HSYNC_P2P_PORT` | `0` | `0` (auto-assign) or `1`–`65535` |
-| `HSYNC_PREFER_MASTER` | `false` | `true`, `false` |
+| `HSYNC_PREFER_MASTER` | `false` | `true`, `false` — has no effect with a one-way `HSYNC_SYNC_DIRECTION` or with `HSYNC_FILTER_PATH` |
 | `HSYNC_NEVER_MASTER` | `false` | `true`, `false` |
 | `HSYNC_P2P_TRUST` | `auto` | `auto` (remember a first-seen primary, enforce a saved pin), `ask`, `strict` (pin out of band first) |
 | `HSYNC_P2P_SERVE_BLOCKS` | `true` | `true`, `false` — serve files to the other devices |
