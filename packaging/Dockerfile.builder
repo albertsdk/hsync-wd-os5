@@ -3,7 +3,7 @@
 # HSYNC — WD My Cloud OS5 builder image (ARMv7 / amd64)
 #
 # Multi-stage build that produces a debian:buster (glibc 2.28) environment
-# containing Python 3.12, the project's third-party dependencies (compiled
+# containing Python 3.14, the project's third-party dependencies (compiled
 # once and cached as a BuildKit layer) and the application sources, ready to
 # invoke PyInstaller. The expensive ARMv7 source builds therefore happen at
 # `docker build` time instead of on every `docker run`.
@@ -24,8 +24,8 @@
 # PYTHON_VERSION and PYTHON_SHA256 are kept in sync with the upstream
 # docker-library/python image (https://github.com/docker-library/python).
 # Bumping the version requires updating both values.
-ARG PYTHON_VERSION=3.12.13
-ARG PYTHON_SHA256=c08bc65a81971c1dd5783182826503369466c7e67374d1646519adf05207b684
+ARG PYTHON_VERSION=3.14.11
+ARG PYTHON_SHA256=700b6544c39dab58dcde2d9358e77a3408995aa1bf9fa6eb51105432fe4e6335
 
 # Base image and target platform are parametrised so the same Dockerfile
 # produces a builder for every CPU family supported by WD OS5:
@@ -44,7 +44,7 @@ ARG OPENSSL_VERSION=3.0.16
 ARG OPENSSL_SHA256=57e03c50feab5d31b152af2b764f10379aecd8ee92f16c985983ce4a99f7ef86
 
 # -----------------------------------------------------------------------------
-# Stage 1 — compile Python 3.12 from source (cached forever)
+# Stage 1 — compile Python 3.14 from source (cached forever)
 # -----------------------------------------------------------------------------
 FROM --platform=${TARGET_PLATFORM} ${BASE_IMAGE} AS python-builder
 
@@ -85,12 +85,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         tk-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Build & install CPython into /opt/python3.12. ``--enable-optimizations`` is
+# Build & install CPython into /opt/python3.14. ``--enable-optimizations`` is
 # intentionally omitted — PGO under qemu emulation is extremely slow and the
 # gains are marginal for our use case (one-shot PyInstaller build).
-#
-# ``--with-system-ffi`` was removed in Python 3.12 (the bundled copy is now the
-# only option and the flag produces a configure warning); it is omitted here.
 #
 # The tarball is verified against PYTHON_SHA256; this is what guarantees
 # integrity, not the TLS chain. We additionally force-refresh the CA bundle
@@ -141,11 +138,11 @@ RUN set -eux; \
     echo "detected sizeof(time_t) = ${TT_SIZE} bytes"; \
     test "${TT_SIZE}" = 4 -o "${TT_SIZE}" = 8; \
     ./configure \
-        --prefix=/opt/python3.12 \
+        --prefix=/opt/python3.14 \
         --enable-shared \
         --with-ensurepip=install \
         ac_cv_sizeof_time_t="${TT_SIZE}" \
-        LDFLAGS=-Wl,-rpath=/opt/python3.12/lib; \
+        LDFLAGS=-Wl,-rpath=/opt/python3.14/lib; \
     echo "=== pyconfig.h SIZEOF_TIME_T / SIZEOF_LONG ==="; \
     grep -E 'define SIZEOF_TIME_T|define SIZEOF_LONG' pyconfig.h || true; \
     for jobs in 4 4 1; do \
@@ -156,7 +153,7 @@ RUN set -eux; \
         if [ "${jobs}" = 1 ]; then echo "make failed even with -j1, giving up" >&2; exit "${rc}"; fi; \
     done; \
     make install; \
-    /opt/python3.12/bin/python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel; \
+    /opt/python3.14/bin/python3 -m pip install --no-cache-dir --upgrade pip setuptools wheel; \
     rm -rf /tmp/python-src /tmp/python.tar.xz
 
 # -----------------------------------------------------------------------------
@@ -167,7 +164,7 @@ FROM --platform=${TARGET_PLATFORM} ${BASE_IMAGE} AS builder
 ENV DEBIAN_FRONTEND=noninteractive \
     LC_ALL=C.UTF-8 \
     P2PG=C.UTF-8 \
-    PATH=/opt/python3.12/bin:/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    PATH=/opt/python3.14/bin:/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     POETRY_VIRTUALENVS_IN_PROJECT=true \
@@ -210,8 +207,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Bring in the Python 3.12 install from the previous stage.
-COPY --from=python-builder /opt/python3.12 /opt/python3.12
+# Bring in the Python 3.14 install from the previous stage.
+COPY --from=python-builder /opt/python3.14 /opt/python3.14
 
 # Rust toolchain — ``cryptography`` >= 35 uses pyo3 for its native modules.
 # Debian Buster ships rustc 1.41 in apt, which is too old; ``cryptography``
@@ -223,7 +220,7 @@ ARG TARGETARCH
 ARG TARGETVARIANT
 ENV RUSTUP_HOME=/opt/rust/rustup \
     CARGO_HOME=/opt/rust/cargo \
-    PATH=/opt/rust/cargo/bin:/opt/python3.12/bin:/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    PATH=/opt/rust/cargo/bin:/opt/python3.14/bin:/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUN set -eux; \
     update-ca-certificates --fresh; \
     case "${TARGETARCH}${TARGETVARIANT}" in \
@@ -301,8 +298,8 @@ ENV OPENSSL_DIR=/opt/openssl3 \
 # covers most dependencies; on ARMv7 it covers msgpack, rapidfuzz and others
 # that publish armv7l wheels), falling back to source builds only when
 # strictly needed.
-RUN /opt/python3.12/bin/python3 -m pip install --no-cache-dir --prefer-binary \
-        "poetry==2.3.2"
+RUN /opt/python3.14/bin/python3 -m pip install --no-cache-dir --prefer-binary \
+        "poetry==2.5.1"
 
 # -----------------------------------------------------------------------------
 # Project dependency + source layers
@@ -359,7 +356,7 @@ COPY hsync-client/hsync_client /build/hsync-client/hsync_client
 # Put the in-project venv on PATH so the runtime entrypoint calls `pyinstaller`
 # directly, then fail fast at build time if the editable path dependency or any
 # of its submodules fail to resolve.
-ENV PATH=/build/hsync-client/.venv/bin:/opt/rust/cargo/bin:/opt/python3.12/bin:/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV PATH=/build/hsync-client/.venv/bin:/opt/rust/cargo/bin:/opt/python3.14/bin:/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUN python -c "import hsync_client, hsync_common, hsync_common.models, hsync_common.constants"
 
 # The caller mounts a host directory at /out and invokes PyInstaller; the

@@ -61,7 +61,7 @@ jobs:
         # The hosted mirror can stop resolving for minutes; the script retries.
         run: bash hsync-wd-os5/.github/scripts/apt-install.sh php-cli
       - uses: actions/setup-python@v7.1.0
-        with: { python-version: "3.13" }
+        with: { python-version: "3.14.11" }
       - name: Docs link-check
         working-directory: hsync-wd-os5
         run: python ../hsync-common/scripts/dev/check_doc_links.py .

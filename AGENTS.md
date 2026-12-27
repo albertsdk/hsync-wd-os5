@@ -15,7 +15,7 @@ the client from the sibling `../hsync-client` checkout into a `.bin`.
 | Path | Content |
 |---|---|
 | `packaging/Apkg/` | Package tree: `apkg.rc`, `env`, lifecycle `*.sh`, `web/` (PHP + JS + i18n), `web/hsync.png` |
-| `packaging/Dockerfile.builder` | Debian buster + Python 3.12 + Poetry + static OpenSSL 3; builds the frozen client |
+| `packaging/Dockerfile.builder` | Debian buster + Python 3.14 + Poetry + static OpenSSL 3; builds the frozen client |
 | `packaging/Dockerfile.mksapkg` | Debian bullseye runtime for the vendor `mksapkg-OS5` |
 | `compile.sh` | The only build entry point (`wd-os5-all` default, `wd-ex2-ultra-os5`) |
 | `tests/` | pytest suite: web UI/launcher checks + build contract |
