@@ -137,6 +137,7 @@
     "toast.saved": "Configuratie opgeslagen",
     "toast.restart_required": "Opgeslagen. Herstart de synchronisatiedienst om de prullenbakwijzigingen toe te passen.",
     "toast.save_error": "Opslaan mislukt",
+    "toast.invalid_fields": "Er is niets opgeslagen. Controleer: {fields}",
     "toast.load_error": "Configuratie laden mislukt",
     "toast.started": "Dienst gestart",
     "toast.stopped": "Dienst gestopt",

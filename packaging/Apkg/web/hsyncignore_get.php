@@ -9,9 +9,13 @@
 
 require __DIR__ . '/env_lib.php';
 
+hsync_require_request('GET');
+
 $target = hsync_data_path() . '/.hsyncignore';
 $content = '';
-if (is_file($target) && is_readable($target)) {
+// The share is writable by its users: a link here would make this root process
+// read whatever file they point it at.
+if (!is_link($target) && is_file($target) && is_readable($target)) {
     $content = (string)file_get_contents($target, false, null, 0, HSYNC_MAX_TEXT);
 }
 

@@ -4,10 +4,10 @@
 
 Security fixes are applied to the latest released package on the `main` branch.
 
-| Version | Supported |
-|---------|-----------|
-| 1.0.x   | ✅        |
-| < 1.0   | ❌        |
+| Version        | Supported |
+|----------------|-----------|
+| Latest release | ✅        |
+| Older releases | ❌        |
 
 The package version is the bundled client version; a `.bin` is only supported
 while the matching client release is supported.
@@ -37,18 +37,27 @@ a web UI served by the stock Apache:
 - **Secrets** — `HSYNC_API_KEY` and `HSYNC_P2P_PASSPHRASE` are exported to the
   daemon environment, never placed on its command line (they do not appear in
   `ps`). The web UI masks the shared password in the generated connect command.
-- **Web endpoints** — every endpoint executes the packaged binary at a fixed
-  absolute path with `escapeshellarg`-quoted arguments; no endpoint accepts a
-  command or a target path from the caller. The log viewer reads one fixed file.
-- **Transport** — server mode validates the TLS chain by default
-  (`HSYNC_SERVER_TRUST=chain`); p2p is HTTPS/WSS-only with certificate
-  fingerprint pinning. `HSYNC_INSECURE` disables verification and is for testing
-  only.
-- **Discovery servers** — authenticated by certificate fingerprint; a changed
-  fingerprint is always refused.
-- **Unattended appliance** — the NAS cannot answer an interactive `ask`
-  prompt, so the shipped p2p default is `accept-new` (pin on first use). Pin
-  the fingerprint out of band and switch to `strict` when the peers are known.
+- **Dashboard login** — the endpoints run as root and have no login of their
+  own: they rely on the OS5 dashboard, whose proxy forwards `/apps/…` requests
+  only for a signed-in user. Anyone who can sign in to the dashboard can
+  configure the service.
+- **Cross-site requests** — every endpoint, reads included, answers only
+  requests that carry the page's `X-Requested-With` header and that the browser
+  does not mark as cross-site; actions accept `POST` only.
+- **Web endpoints** — the packaged binary runs from a fixed absolute path with
+  an argument vector, without a shell. The local folder and the trash folder are
+  the only paths a request can set, and they must be folders of a data volume,
+  outside the package and the service's own files. The log viewer reads one
+  fixed file.
+- **Invalid settings** — a save with an invalid pin, trust mode, password, path
+  or address is refused as a whole, so a typing error never weakens a check.
+- **Transport** — the shipped trust mode is `auto` for the server, the
+  discovery server and p2p devices. It accepts a server certificate with a valid
+  CA chain; any other certificate is remembered the first time it is seen, and a
+  different one is refused afterwards. The first contact is therefore not
+  verified: pin the fingerprint, or use `strict`, to close that window.
+  `HSYNC_INSECURE` and the trust mode `none` disable the check and are for
+  testing only.
 
 ## Hardening recommendations
 

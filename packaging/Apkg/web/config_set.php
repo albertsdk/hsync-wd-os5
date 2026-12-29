@@ -6,17 +6,16 @@
  * key is written exactly once to a temporary file which is then renamed into
  * place atomically to avoid leaving the daemon with a half-written config.
  * Every value is validated against the range the sync engine accepts, so the
- * file this endpoint writes can always be launched by start.sh.
+ * file this endpoint writes can always be launched by start.sh. Numbers are
+ * clamped; an invalid value of a REFUSE_INVALID_KEYS setting refuses the save.
  */
-
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
 
 require __DIR__ . '/env_lib.php';
 
-define('HSYNC_ENV',    '/mnt/HD/HD_a2/hsync/config/hsync.env');
-define('HSYNC_CONFIG', '/mnt/HD/HD_a2/hsync/config');
-define('HSYNC_DEFAULT_PATH', '/mnt/HD/HD_a2/hsync/data');
+hsync_require_request('POST');
+
+defined('HSYNC_ENV') || define('HSYNC_ENV', HSYNC_ENV_FILE);
+defined('HSYNC_CONFIG') || define('HSYNC_CONFIG', HSYNC_CONFIG_DIR);
 
 // Settings the daemon reads once, when it starts: the maintenance verbs read
 // hsync.env on every call, so after a change the UI and the running service
@@ -27,19 +26,34 @@ const STARTUP_ONLY_KEYS = [
     'HSYNC_TRASH_MAX_SIZE',
 ];
 
-// Method check.
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo '{"error":"method_not_allowed"}';
-    exit;
-}
+// Settings where a mistyped value must stop the save: replacing it with an
+// empty value or a default would weaken a check, move the synced folder or
+// disconnect the device while the page reports success.
+const REFUSE_INVALID_KEYS = [
+    'HSYNC_MODE', 'HSYNC_DEVICE_NAME', 'HSYNC_PATH', 'HSYNC_BUCKET',
+    'HSYNC_SYNC_DIRECTION', 'HSYNC_FILTER_PATH', 'HSYNC_DELETION_POLICY',
+    'HSYNC_P2P_PASSPHRASE', 'HSYNC_P2P_TRUST', 'HSYNC_TRASH_DIR',
+    'HSYNC_RENDEZVOUS_SERVER_ENDPOINTS', 'HSYNC_RENDEZVOUS_SERVER_FINGERPRINTS',
+    'HSYNC_RENDEZVOUS_SERVER_TRUST', 'HSYNC_RENDEZVOUS_TRANSPORT',
+    'HSYNC_SERVER_URL', 'HSYNC_CA_CERT', 'HSYNC_SERVER_TRUST', 'HSYNC_SERVER_FINGERPRINTS',
+    'HSYNC_MAX_BW_UPLOAD', 'HSYNC_MAX_BW_DOWNLOAD', 'HSYNC_MIN_FREE_DISK',
+];
+const DEFAULT_VALUES = [
+    'HSYNC_MODE' => 'p2p',
+    'HSYNC_PATH' => HSYNC_DEFAULT_DATA,
+    'HSYNC_BUCKET' => 'my-bucket',
+    'HSYNC_SYNC_DIRECTION' => 'bidirectional',
+    'HSYNC_DELETION_POLICY' => 'keep',
+    'HSYNC_RENDEZVOUS_TRANSPORT' => 'auto',
+    'HSYNC_P2P_TRUST' => 'auto',
+    'HSYNC_RENDEZVOUS_SERVER_TRUST' => 'auto',
+    'HSYNC_SERVER_TRUST' => 'auto',
+];
 
 // Content-type check.
 $ct = $_SERVER['CONTENT_TYPE'] ?? '';
 if (strpos($ct, 'application/x-www-form-urlencoded') === false) {
-    http_response_code(415);
-    echo '{"error":"unsupported_media_type"}';
-    exit;
+    hsync_reply(['ok' => false, 'error' => 'unsupported_media_type'], 415);
 }
 
 // Read raw body so we can call parse_str ourselves (avoids php.ini limits on
@@ -49,9 +63,7 @@ if ($raw === false) {
     $raw = '';
 }
 if (strlen($raw) > 1048576) {
-    http_response_code(413);
-    echo '{"error":"payload_size"}';
-    exit;
+    hsync_reply(['ok' => false, 'error' => 'payload_size'], 413);
 }
 parse_str($raw, $post);
 if ($post === [] && $_POST !== []) {
@@ -107,6 +119,7 @@ $lines = ['# HSYNC configuration — written by config_set.php on ' . gmdate('Y-
 // just changed under a running daemon.
 $stored = hsync_parse_env(HSYNC_ENV);
 $written = [];
+$refused = [];
 
 // Shared endpoint grammar (validate-only: the client normalizes on load).
 // `host`, `host:port`, `[IPv6]`, `[IPv6]:port` — no scheme, no path.
@@ -120,11 +133,12 @@ foreach (KEYS as $key) {
     // a single line before validation.
     $val = (string)preg_replace('/[\x00-\x1F\x7F]+/', ' ', $val);
     $val = trim($val);
+    $typed = $val;
 
     // Defensive validation for fields with strict grammars.
     switch ($key) {
         case 'HSYNC_MODE':
-            if (!in_array($val, ['p2p', 'server'], true)) $val = 'p2p';
+            if (!in_array($val, ['p2p', 'server'], true)) $val = '';
             break;
         case 'HSYNC_DEVICE_NAME':
             // Same grammar as the client (hsync_common/device_name.py), which
@@ -136,14 +150,12 @@ foreach (KEYS as $key) {
             }
             break;
         case 'HSYNC_PATH':
-            // Absolute path without traversal; anything else keeps the default.
-            if ($val === '' || $val[0] !== '/' || str_contains($val, '..')) {
-                $val = HSYNC_DEFAULT_PATH;
-            }
+            // A folder of a data volume (env_lib.php::hsync_is_data_path).
+            if (!hsync_is_data_path($val, [HSYNC_DEFAULT_DATA])) $val = '';
             break;
         case 'HSYNC_SYNC_DIRECTION':
             if (!in_array($val, ['bidirectional', 'upload-only', 'download-only'], true)) {
-                $val = 'bidirectional';
+                $val = '';
             }
             break;
         case 'HSYNC_FILTER_PATH':
@@ -168,9 +180,7 @@ foreach (KEYS as $key) {
         case 'HSYNC_RENDEZVOUS_SERVER_ENDPOINTS':
             // Ordered, comma-separated HOST[:PORT] endpoints (hostname/IPv4 or
             // bracketed IPv6); empty is valid and means "mDNS-only rendezvous".
-            // No scheme, no path. One bad entry invalidates the whole value
-            // rather than being dropped silently: a typo must fail visibly, not
-            // quietly turn cross-network rendezvous off.
+            // No scheme, no path. One bad entry invalidates the whole value.
             if ($val !== '') {
                 $valid = true;
                 foreach (array_map('trim', explode(',', $val)) as $entry) {
@@ -188,7 +198,7 @@ foreach (KEYS as $key) {
             break;
         case 'HSYNC_RENDEZVOUS_SERVER_FINGERPRINTS':
             // Empty (no pin) or up to two 'sha256:<hex64>' / '<hex64>' pins,
-            // comma-separated. Anything else is dropped to '' (fail closed).
+            // comma-separated.
             if ($val !== '') {
                 $parts = array_map('trim', explode(',', $val));
                 $valid = count($parts) <= 2;
@@ -210,7 +220,7 @@ foreach (KEYS as $key) {
             }
             break;
         case 'HSYNC_BUCKET':
-            if (!preg_match('/^[a-zA-Z0-9]([a-zA-Z0-9_-]*[a-zA-Z0-9])?$/', $val)) $val = 'my-bucket';
+            if (!preg_match('/^[a-zA-Z0-9]([a-zA-Z0-9_-]*[a-zA-Z0-9])?$/', $val)) $val = '';
             break;
         case 'HSYNC_CA_CERT':
             // Absolute path to an existing readable PEM file, or empty.
@@ -230,17 +240,17 @@ foreach (KEYS as $key) {
             $val = implode(',', $ports);
             break;
         case 'HSYNC_RENDEZVOUS_SERVER_TRUST':
-            // Rendezvous-server identity check; an unknown value keeps the default.
-            if (!in_array($val, ['auto', 'ask', 'strict', 'none'], true)) $val = 'auto';
+            // Rendezvous-server identity check.
+            if (!in_array($val, ['auto', 'ask', 'strict', 'none'], true)) $val = '';
             break;
         case 'HSYNC_RENDEZVOUS_TRANSPORT':
-            // Transport(s) used to reach the rendezvous server(s); an unknown
-            // value keeps the default (auto races QUIC/UDP and TLS/TCP).
-            if (!in_array($val, ['auto', 'quic', 'tcp'], true)) $val = 'auto';
+            // Transport(s) used to reach the rendezvous server(s) (auto
+            // races QUIC/UDP and TLS/TCP).
+            if (!in_array($val, ['auto', 'quic', 'tcp'], true)) $val = '';
             break;
         case 'HSYNC_SERVER_TRUST':
             // Server identity check (auto prefers a CA chain, else remembers).
-            if (!in_array($val, ['auto', 'ask', 'strict', 'none'], true)) $val = 'auto';
+            if (!in_array($val, ['auto', 'ask', 'strict', 'none'], true)) $val = '';
             break;
         case 'HSYNC_MIN_FREE_DISK':
             // A size with an explicit unit ("500MB", "2GB") or "0" (off): the
@@ -265,20 +275,19 @@ foreach (KEYS as $key) {
             break;
         case 'HSYNC_TRASH_DIR':
             // Absolute path for the trash store, or empty for the client's
-            // default (inside the state directory). Never inside the share:
-            // the store must not be synced, so a path under HSYNC_PATH is
-            // dropped like a traversal.
+            // default (inside the state directory). Never inside the share
+            // nor around it: the store must not be synced.
             if ($val === '') {
                 break;
             }
             $share = (string)($post['HSYNC_PATH'] ?? '');
-            if ($share === '' || $share[0] !== '/' || str_contains($share, '..')) {
-                $share = HSYNC_DEFAULT_PATH;
+            if ($share === '') {
+                $share = HSYNC_DEFAULT_DATA;
             }
-            $share = rtrim($share, '/');
-            if ($val[0] !== '/'
-                || str_contains($val, '..')
-                || str_contains(rtrim($val, '/') . '/', $share . '/')) {
+            $own = [HSYNC_ROOT . '/trash', HSYNC_STATE_DIR . '/trash'];
+            if (!hsync_is_data_path($val, $own)
+                || hsync_path_within($val, $share)
+                || hsync_path_within($share, $val)) {
                 $val = '';
             }
             break;
@@ -322,8 +331,7 @@ foreach (KEYS as $key) {
         case 'HSYNC_P2P_PASSPHRASE':
             // User password: the client enforces >=12 characters and derives
             // the group key. Count code points (not bytes) when mbstring is
-            // available, and drop a shorter value instead of persisting one
-            // the engine would reject at startup.
+            // available.
             $password_len = function_exists('mb_strlen')
                 ? mb_strlen($val, 'UTF-8')
                 : strlen($val);
@@ -362,10 +370,10 @@ foreach (KEYS as $key) {
             if (!preg_match('/^[0-9]*\.?[0-9]*$/', $val)) $val = '';
             break;
         case 'HSYNC_P2P_TRUST':
-            if (!in_array($val, ['auto', 'ask', 'strict'], true)) $val = 'auto';
+            if (!in_array($val, ['auto', 'ask', 'strict'], true)) $val = '';
             break;
         case 'HSYNC_DELETION_POLICY':
-            if (!in_array($val, ['keep', 'propagate'], true)) $val = 'keep';
+            if (!in_array($val, ['keep', 'propagate'], true)) $val = '';
             break;
         case 'HSYNC_PREFER_MASTER':
         case 'HSYNC_NEVER_MASTER':
@@ -393,29 +401,33 @@ foreach (KEYS as $key) {
             break;
     }
 
+    if ($val === '' && $typed !== '' && in_array($key, REFUSE_INVALID_KEYS, true)) {
+        $refused[] = $key;
+    }
+    if ($val === '') {
+        $val = DEFAULT_VALUES[$key] ?? '';
+    }
+
     // POSIX single-quote escaping: embed '  as '\''
     $escaped = str_replace("'", "'\\''", $val);
     $lines[] = "{$key}='{$escaped}'";
     $written[$key] = $val;
 }
 
-// Write atomically: temp file → rename. The config dir and the resulting
-// file must not be writable by group/other: hsync.env is sourced as root by
-// start.sh, so a non-root-writable config would allow local privilege
-// escalation. PHP runs as root here, so the rename keeps root ownership.
+if ($refused !== []) {
+    // Nothing is written: the stored configuration stays in force.
+    hsync_reply(['ok' => false, 'error' => 'invalid_fields', 'fields' => $refused], 400);
+}
+
+// The config dir and the file must not be writable by group/other: hsync.env is
+// sourced as root by start.sh, so a non-root-writable config would allow local
+// privilege escalation. PHP runs as root here, so the rename keeps root ownership.
 if (!is_dir(HSYNC_CONFIG)) {
     mkdir(HSYNC_CONFIG, 0750, true);
 }
-$tmp = tempnam(HSYNC_CONFIG, '.hsync.env.');
-if ($tmp === false) {
-    http_response_code(500);
-    echo '{"error":"tmpfile"}';
-    exit;
+if (!hsync_write_private(HSYNC_ENV, implode("\n", $lines) . "\n")) {
+    hsync_reply(['ok' => false, 'error' => 'write_failed'], 500);
 }
-file_put_contents($tmp, implode("\n", $lines) . "\n");
-chmod($tmp, 0640);
-rename($tmp, HSYNC_ENV);
-chmod(HSYNC_ENV, 0640);
 
 $changed = [];
 foreach (STARTUP_ONLY_KEYS as $key) {
@@ -424,8 +436,8 @@ foreach (STARTUP_ONLY_KEYS as $key) {
     }
 }
 
-echo json_encode([
+hsync_reply([
     'ok' => true,
     'restart_required' => $changed !== [] && hsync_service_running(),
     'restart_keys' => $changed,
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+]);

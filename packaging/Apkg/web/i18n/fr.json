@@ -137,6 +137,7 @@
     "toast.saved": "Configuration enregistrée",
     "toast.restart_required": "Enregistré. Redémarrez le service de synchronisation pour appliquer les changements de la corbeille.",
     "toast.save_error": "Échec de l'enregistrement",
+    "toast.invalid_fields": "Rien n’a été enregistré. Vérifiez : {fields}",
     "toast.load_error": "Échec du chargement de la configuration",
     "toast.started": "Service démarré",
     "toast.stopped": "Service arrêté",

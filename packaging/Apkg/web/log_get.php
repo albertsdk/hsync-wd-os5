@@ -18,10 +18,14 @@
  * tail.
  */
 
+require __DIR__ . '/env_lib.php';
+
+hsync_require_request('GET');
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-define('HSYNC_LOG', '/mnt/HD/HD_a2/hsync/log/hsync.log');
+defined('HSYNC_LOG') || define('HSYNC_LOG', HSYNC_ROOT . '/log/hsync.log');
 const TAIL_BYTES = 65536;    // first-load window (last 64 KiB)
 const MAX_CHUNK  = 262144;   // hard cap per poll (256 KiB)
 
@@ -61,5 +65,6 @@ echo json_encode(
         'size'   => $size,
         'data'   => $data,
     ],
-    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    // The window is cut by bytes, so it can start or end inside a character.
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
 );

@@ -5,9 +5,6 @@
 
 set -u
 
-LOG=/tmp/debug_apkg
-echo "APKG_DEBUG: $0 $*" >> "$LOG"
-
 APKG_PATH=$(readlink -f "$1")
 . "${APKG_PATH}/env"
 

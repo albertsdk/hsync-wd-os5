@@ -13,7 +13,7 @@ settings live in `HSYNC_ENV_FILE`.
 | `packaging/Apkg/postinst.sh` | symmetry hook (config lives outside the package path) |
 | `packaging/Apkg/init.sh` | re-creates `WEB_ROOT` symlinks and ownership at every boot |
 | `packaging/Apkg/start.sh` | `hsync.env` → CLI flags + exported env; launches under `nohup`, writes the PID file |
-| `packaging/Apkg/stop.sh` | PID file, then `pidof`, then `SIGKILL` after a bounded wait |
+| `packaging/Apkg/stop.sh` | `SIGTERM`, then `SIGKILL` after a bounded wait, to `env::hsync_running_pids` only |
 | `packaging/Apkg/remove.sh` | stops, removes the package tree and `WEB_ROOT`; **keeps** the data tree |
 | `packaging/Apkg/clean.sh` | removes only the `WEB_ROOT` symlinks |
 
@@ -31,7 +31,7 @@ settings live in `HSYNC_ENV_FILE`.
 - `--prefer-master` is added only for `bidirectional` direction and without
   `HSYNC_FILTER_PATH` (the client rejects other combinations).
 - Delta floors: KB in the config, bytes on the flag.
-- `HSYNC_INTERVAL=0` is expressed as exported `HSYNC_RESYNC=0` (the client has no CLI "off").
+- `HSYNC_INTERVAL=0` ("disabled") is passed as `--interval 0`.
 - Secrets (`HSYNC_API_KEY`, `HSYNC_P2P_PASSPHRASE`) and env-only settings (rendezvous,
   UPnP, NTP, server trust, retry waits) are **exported**, never on the command line, so
   they cannot leak via `ps`. Password wiring uses `HSYNC_P2P_PASSPHRASE`, never `HSYNC_P2P_KEY`.
@@ -39,14 +39,21 @@ settings live in `HSYNC_ENV_FILE`.
   `<state dir>/trash`); `HSYNC_TRASH_MAX_SIZE` is exported in bytes only when > 0 — the
   form edits whole GB and `app.js::applyConfig` / `::collectConfig` convert.
 - `HSYNC_STATE_DIR` defaults next to the config tree and is exported.
+- One daemon: `start.sh` does nothing while `packaging/Apkg/env::hsync_running_pids`
+  reports one. A PID (file or `pidof`) counts only when `/proc/<pid>/exe` is the packaged
+  binary, because the PID file outlives a reboot; `env_lib.php::hsync_is_daemon_pid` is
+  the PHP counterpart.
+- Logging: the client owns and rotates `HSYNC_LOG_FILE` (`--log-file`), its stdout is
+  dropped, and stderr is appended there so a refused start stays visible in **View log**.
+  Install/remove hooks write to `HSYNC_HOOK_LOG` in the root-owned log directory.
 
 ## Invariants — security
 
 - `hsync.env` is root-owned `0640` in a `0750` directory (`packaging/Apkg/install.sh`,
   `packaging/Apkg/web/config_set.php`).
 - Web endpoints run the packaged binary by absolute path only:
-  `packaging/Apkg/web/env_lib.php::HSYNC_BINARY`, `::hsync_run` (`escapeshellarg`),
-  `::hsync_data_path` (absolute, no `..`), `::hsync_write_private` (temp file → rename, `0640`).
+  `packaging/Apkg/web/env_lib.php::HSYNC_BINARY`, `::hsync_run` (argument vector, no shell),
+  `::hsync_is_data_path` (what a save may set), `::hsync_data_path` (absolute, no `..`), `::hsync_write_private` (temp file → rename, `0640`).
 - The log endpoint reads a fixed path; the caller selects no file.
 
 ## See also

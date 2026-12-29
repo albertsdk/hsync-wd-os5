@@ -23,7 +23,19 @@ Press **Start**, wait a few seconds, then **View log**. Typical causes:
 | --- | --- | --- |
 | `REFUSING to source unsafe …hsync.env` | The config file is not root-owned or is group/other-writable | `chown 0:0` and `chmod 0640` the file; the web UI writes it correctly |
 | `hsync executable missing or not executable` | The installed files lost their permissions | Reinstall the package |
-| a configuration error from the client | A value written by hand is invalid | Open the web UI and press **Save** to rewrite the file with valid values |
+| a configuration error from the client | A value written by hand is invalid | Open the web UI, correct the value and press **Save** |
+
+## Save reports "Nothing was saved"
+
+The page names the fields with an invalid value; the stored configuration is
+unchanged. Correct them and save again: the allowed values are in
+[configuration.md](configuration.md).
+
+## The page does not load the settings
+
+The endpoints answer only the HSYNC page itself, opened from the dashboard by a
+signed-in user. Opening one of their addresses directly returns `forbidden`.
+Sign in again and reload the page.
 
 ## No peers are found (p2p)
 
@@ -47,14 +59,15 @@ Press **Start**, wait a few seconds, then **View log**. Typical causes:
 Never use `HSYNC_INSECURE` to "make it work": it disables the identity check
 instead of fixing it.
 
-## A sync cycle pauses with a mass-delete warning
+## The log reports a mass-delete warning
 
-The guard stopped a cycle that would delete more than
-`HSYNC_MASS_DELETE_THRESHOLD` / `HSYNC_MASS_DELETE_PERCENT` of the local files,
-or that would send the other devices an emptied share. That is usually correct:
-a peer arriving with an empty or wrong share, or a share whose disk is not
-mounted. Check the share name, the peer's data and the disk, and raise the
-thresholds only if the deletion is intended.
+The guard held back a batch of deletions, received or sent, that reached
+`HSYNC_MASS_DELETE_THRESHOLD` or `HSYNC_MASS_DELETE_PERCENT`, or a share that
+looks empty. The rest of the sync goes on, except for an empty share, which stops
+the cycle. That is usually correct: a peer arriving with an empty or wrong share,
+or a share whose disk is not mounted. Check the share name, the peer's data and
+the disk. If the deletion is intended, raise the thresholds, press **Save** and
+**Restart**, then set them back.
 
 ## Sync stopped: the share has no folder marker
 

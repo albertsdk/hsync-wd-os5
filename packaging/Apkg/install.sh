@@ -10,13 +10,13 @@
 # persistent data directories exist on the data volume, and seeds a default
 # hsync.env if the user does not already have one.
 
-LOG=/tmp/debug_apkg
-[ -f "$LOG" ] && echo "APKG_DEBUG: $0 $*" >> "$LOG"
-
 INSTALL_DIR=$(readlink -f "$1")
 NAS_PROG=$(readlink -f "$2")
 
 . "${INSTALL_DIR}/env"
+
+mkdir -p "${HSYNC_LOG_DIR}"
+LOG="${HSYNC_HOOK_LOG}"
 
 APKG_PATH="${NAS_PROG}/${APKG_NAME}"
 
@@ -69,7 +69,7 @@ chmod 0755 "${HSYNC_ROOT}" "${HSYNC_DATA_DIR}" "${HSYNC_LOG_DIR}" "${HSYNC_RUN_D
 chmod 0750 "${HSYNC_CONFIG_DIR}"
 
 # Seed a default configuration on a fresh install. Existing user config is
-# preserved (postinst.sh restores from the preinst backup if present).
+# preserved: it lives outside the package path.
 if [ ! -f "${HSYNC_ENV_FILE}" ]; then
     # 24 characters from the desktop client's unambiguous alphabet: a shared
     # password the user can type on another device (12+ is required; 24 gives
@@ -193,7 +193,7 @@ HSYNC_MAX_BW_DOWNLOAD=""
 HSYNC_MIN_FREE_DISK="500MB"
 HSYNC_MAX_INBOUND_SIZE_MB="10240"
 
-# Deletion protection: pause a cycle that would delete too many local files.
+# Deletion protection: hold back a batch that would delete too many files.
 HSYNC_MASS_DELETE_GUARD="true"
 HSYNC_MASS_DELETE_THRESHOLD="50"
 HSYNC_MASS_DELETE_PERCENT="50"

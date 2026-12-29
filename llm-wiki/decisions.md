@@ -53,7 +53,7 @@ Pillow build dependency, and the metadata path always resolves.
 
 A partial update would let a removed key keep a stale value (e.g. a trust pin).
 `packaging/Apkg/web/config_set.php` writes every `KEYS` entry on each Save after
-validating/clamping. Consequence: manual edits to whitelisted keys are overwritten by
+clamping numbers, and refuses the whole Save on an invalid text or choice. Consequence: manual edits to whitelisted keys are overwritten by
 a Save, and a key with no form field falls back to its default.
 
 ## ADR 007 — The trash UI runs the client's own verbs, without stopping the service

@@ -137,6 +137,7 @@
     "toast.saved": "Konfiguration gespeichert",
     "toast.restart_required": "Gespeichert. Starte den Sync-Dienst neu, damit die Papierkorb-Änderungen wirksam werden.",
     "toast.save_error": "Speichern fehlgeschlagen",
+    "toast.invalid_fields": "Es wurde nichts gespeichert. Bitte prüfen: {fields}",
     "toast.load_error": "Konfiguration konnte nicht geladen werden",
     "toast.started": "Dienst gestartet",
     "toast.stopped": "Dienst gestoppt",

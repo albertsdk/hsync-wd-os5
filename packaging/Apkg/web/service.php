@@ -2,14 +2,10 @@
 /*
  * service.php — start / stop / restart / status of the hsync daemon.
  *
- * Replaces service.php (see config_get.php for the rationale).
- *
- * Query: ?action=start|stop|restart|status
+ * GET  ?action=status
+ * POST action=start|stop|restart
  * Returns: {"ok":true,"action":"...","running":true|false}
  */
-
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
 
 require __DIR__ . '/env_lib.php';
 
@@ -31,8 +27,13 @@ function runScript(string $script, bool $background): void {
     }
 }
 
-// Sanitize action: only lowercase letters allowed.
-$action = preg_replace('/[^a-z]/', '', $_GET['action'] ?? '');
+// Reading the state is a GET; anything that changes it must be a POST.
+$reading = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET';
+hsync_require_request($reading ? 'GET' : 'POST');
+$action = (string)(($reading ? $_GET : $_POST)['action'] ?? '');
+if ($reading !== ($action === 'status')) {
+    hsync_reply(['ok' => false, 'error' => 'invalid_action'], 400);
+}
 
 switch ($action) {
     case 'start':
@@ -53,9 +54,7 @@ switch ($action) {
         break;
 
     default:
-        http_response_code(400);
-        echo '{"ok":false,"error":"invalid_action"}';
-        exit;
+        hsync_reply(['ok' => false, 'error' => 'invalid_action'], 400);
 }
 
-echo json_encode(['ok' => true, 'action' => $action, 'running' => hsync_service_running()]);
+hsync_reply(['ok' => true, 'action' => $action, 'running' => hsync_service_running()]);

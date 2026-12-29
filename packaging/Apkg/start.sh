@@ -5,16 +5,17 @@
 # The script is invoked by the OS5 service manager (and re-invoked by the
 # web UI's service.php). It reads the user configuration from
 # /mnt/HD/HD_a2/hsync/config/hsync.env, builds the appropriate argument
-# vector for the hsync binary, and runs it under nohup with output going to
+# vector for the hsync binary, and runs it under nohup with the log in
 # /mnt/HD/HD_a2/hsync/log/hsync.log.
 
 set -u
 
-LOG=/tmp/debug_apkg
-echo "APKG_DEBUG: $0 $*" >> "$LOG"
-
 APKG_PATH=$(readlink -f "$1")
 . "${APKG_PATH}/env"
+
+# A refused start is explained in the log the web UI shows.
+mkdir -p "${HSYNC_LOG_DIR}" "${HSYNC_RUN_DIR}"
+LOG="${HSYNC_LOG_FILE}"
 
 # ---------------------------------------------------------------------------
 # Security: a file is only safe to `source` as root when it is owned by root
@@ -43,6 +44,11 @@ HSYNC_BIN="${APKG_PATH}/bin/${BINARY}/${BINARY}"
 if [ ! -x "${HSYNC_BIN}" ]; then
     echo "hsync executable missing or not executable: ${HSYNC_BIN}" >> "$LOG"
     exit 1
+fi
+
+# One daemon per NAS: starting a running service changes nothing.
+if [ -n "$(hsync_running_pids "${APKG_PATH}")" ]; then
+    exit 0
 fi
 
 # Load user configuration; fall back to a minimal default profile.
@@ -159,7 +165,7 @@ case "${HSYNC_FILTER_PATH}" in
     /*) HSYNC_FILTER_PATH= ;;
 esac
 
-mkdir -p "${HSYNC_LOG_DIR}" "${HSYNC_RUN_DIR}" "${HSYNC_PATH}"
+mkdir -p "${HSYNC_PATH}"
 
 # ---------------------------------------------------------------------------
 # Build the argument vector. The subcommand is always the first token: ``p2p``
@@ -186,7 +192,7 @@ is_uint "${HSYNC_TRASH_RETENTION_DAYS}" \
 
 case "${HSYNC_MODE}" in
     p2p)
-        # p2p transport is HTTPS/WSS-only (protocol p2p/1): the master always
+        # p2p transport is HTTPS/WSS-only (protocol p2p/3): the master always
         # serves over TLS with a persistent self-signed identity and advertises
         # its certificate fingerprint, which slaves pin (TOFU). There is no
         # plain-HTTP option.
@@ -310,7 +316,7 @@ export HSYNC_MAP_DATA_PORT
 export HSYNC_P2P_QUIC
 export HSYNC_MDNS
 # Server-mode endpoint: exported like the keys above — the client reads it
-# from the environment (no CLI flag carries the URL anymore).
+# from the environment (no CLI flag carries the URL).
 export HSYNC_SERVER_URL
 # Server TLS trust (ADR-0036): the pin/tofu/policy are env-driven too.
 export HSYNC_SERVER_TRUST
@@ -336,7 +342,9 @@ is_uint "${HSYNC_TRASH_MAX_SIZE}" || HSYNC_TRASH_MAX_SIZE=""
     && export HSYNC_TRASH_MAX_SIZE
 
 cd "${APKG_PATH}"
-nohup "${HSYNC_BIN}" "$@" >> "${HSYNC_LOG_FILE}" 2>&1 &
+# The client writes and rotates the log file itself; the console copy is dropped.
+# stderr carries what fails before the log is open (a refused option, a crash).
+nohup "${HSYNC_BIN}" "$@" --log-file "${HSYNC_LOG_FILE}" > /dev/null 2>> "${HSYNC_LOG_FILE}" &
 echo $! > "${HSYNC_PID_FILE}"
 
 exit 0

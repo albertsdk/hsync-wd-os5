@@ -34,7 +34,7 @@ The user-facing key reference is `../docs/configuration.md`.
 - Units are part of the model: delta floors are stored in **KB** and converted to
   bytes by `start.sh`; `HSYNC_INTERVAL` is seconds (`0` = disabled);
   `HSYNC_MIN_FREE_DISK` / `HSYNC_MAX_BW_*` need an explicit unit (`500MB`) except `0`.
-- `HSYNC_PATH` must be absolute with no `..`; `HSYNC_FILTER_PATH` is relative.
+- `HSYNC_PATH` must be a data-volume folder (`packaging/Apkg/web/env_lib.php::hsync_is_data_path`); `HSYNC_FILTER_PATH` is relative.
 - The file is `0640`, root-owned, inside a `0750` directory; `start.sh` refuses to
   source anything else (it is sourced as root).
 

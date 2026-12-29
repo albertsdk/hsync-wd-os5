@@ -43,7 +43,7 @@ repository) — **REQUIRES** a synchronized update to:
 - `packaging/Apkg/web/index.html`, `app.js`, `config_get.php`, `config_set.php`,
   `env_lib.php` and the action endpoints (`hsyncignore_*.php`, `trust.php`,
   `state_reset.php`, `test.php`, `ca_cert_upload.php`, `service.php`,
-  `log_get.php`)
+  `log_get.php`, `trash.php`)
 - `packaging/Apkg/web/i18n/*.json` — every language offered by `SUPPORTED` in
   `app.js`
 - `docs/configuration.md`

@@ -12,12 +12,12 @@
  * footer can display it without a separate round-trip.
  */
 
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
+require __DIR__ . '/env_lib.php';
 
-define('APKG_PATH',    '/shares/Volume_1/Nas_Prog/hsync');
-define('HSYNC_ENV',    '/mnt/HD/HD_a2/hsync/config/hsync.env');
-define('VERSION_FILE', APKG_PATH . '/VERSION');
+hsync_require_request('GET');
+
+defined('HSYNC_ENV') || define('HSYNC_ENV', HSYNC_ENV_FILE);
+define('VERSION_FILE', HSYNC_PKG_DIR . '/VERSION');
 
 const KEYS = [
     'HSYNC_MODE', 'HSYNC_DEVICE_NAME', 'HSYNC_PATH', 'HSYNC_BUCKET',
@@ -48,36 +48,7 @@ const KEYS = [
     'HSYNC_VERBOSE', 'HSYNC_QUIET', 'HSYNC_DRY_RUN',
 ];
 
-/**
- * Parse a POSIX shell .env file and return an associative array.
- * Handles:  KEY=value  KEY='value'  KEY="value"  KEY='it'\''s'
- */
-function parseEnvFile(string $path): array {
-    $vars = [];
-    if (!file_exists($path)) {
-        return $vars;
-    }
-    foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        $line = trim($line);
-        if ($line === '' || $line[0] === '#') {
-            continue;
-        }
-        if (!preg_match('/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/', $line, $m)) {
-            continue;
-        }
-        $val = $m[2];
-        // Strip surrounding single or double quotes and unescape internals.
-        if (preg_match("/^'(.*)'$/s", $val, $q)) {
-            $val = str_replace("'\\''", "'", $q[1]);   // POSIX single-quote escape
-        } elseif (preg_match('/^"(.*)"$/s', $val, $q)) {
-            $val = stripcslashes($q[1]);
-        }
-        $vars[$m[1]] = $val;
-    }
-    return $vars;
-}
-
-$cfg    = parseEnvFile(HSYNC_ENV);
+$cfg    = hsync_parse_env(HSYNC_ENV);
 $result = [];
 foreach (KEYS as $k) {
     $result[$k] = $cfg[$k] ?? '';
@@ -86,4 +57,4 @@ $result['__VERSION__'] = file_exists(VERSION_FILE)
     ? trim(file_get_contents(VERSION_FILE))
     : 'unknown';
 
-echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+hsync_reply($result);

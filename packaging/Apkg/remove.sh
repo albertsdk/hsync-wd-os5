@@ -6,15 +6,12 @@
 # without losing the synchronized files; a manual ``rm -rf`` of that
 # directory is required to fully wipe HSYNC from the device.
 
-LOG=/tmp/debug_apkg
-[ -f "$LOG" ] && echo "APKG_DEBUG: $0 $*" >> "$LOG"
-
 APKG_PATH=$(readlink -f "$1")
 . "${APKG_PATH}/env"
 
 # Stop the daemon if running.
 if [ -x "${APKG_PATH}/stop.sh" ]; then
-    "${APKG_PATH}/stop.sh" "${APKG_PATH}" >> "$LOG" 2>&1 || true
+    "${APKG_PATH}/stop.sh" "${APKG_PATH}" >> "${HSYNC_HOOK_LOG}" 2>&1 || true
 fi
 
 # Remove the package tree and the web UI symlinks.

@@ -4,22 +4,26 @@
  *
  * The state database is owned by the client and guarded by a per-folder lock,
  * so the operation runs through ``hsync state reset`` while the service is
- * stopped, then brings the service back up.
+ * stopped, then starts the service again if it was running.
  */
 
 require __DIR__ . '/env_lib.php';
 
-hsync_require_post();
+hsync_require_request('POST');
 
 $folder = hsync_data_path();
 if (!is_dir($folder)) {
     hsync_reply(['ok' => false, 'error' => 'missing_folder'], 400);
 }
 
+$wasRunning = hsync_service_running();
 $pkg = escapeshellarg(HSYNC_PKG_DIR);
 exec($pkg . '/stop.sh ' . $pkg . ' 2>&1', $stopOut, $stopCode);
 [$ok, $out, $err] = hsync_run(['state', 'reset', '--folder', $folder, '--quarantine', '--json']);
-exec($pkg . '/start.sh ' . $pkg . ' 2>&1', $startOut, $startCode);
+$startCode = 0;
+if ($wasRunning) {
+    exec($pkg . '/start.sh ' . $pkg . ' 2>&1', $startOut, $startCode);
+}
 
 if (!$ok) {
     hsync_reply(['ok' => false, 'error' => trim($err) !== '' ? trim($err) : 'reset_failed'], 502);

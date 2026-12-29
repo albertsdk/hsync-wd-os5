@@ -9,7 +9,7 @@
 
 require __DIR__ . '/env_lib.php';
 
-hsync_require_post();
+hsync_require_request('POST');
 
 $raw = file_get_contents('php://input');
 if ($raw === false || strlen($raw) > 65536) {

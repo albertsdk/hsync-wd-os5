@@ -342,26 +342,54 @@
     // -----------------------------------------------------------------
     // Backend calls
     // -----------------------------------------------------------------
+    // The endpoints answer only requests that carry this header: a page of
+    // another origin cannot add it (env_lib.php::hsync_require_request).
+    function request(url, options) {
+        const opts = options || {};
+        const headers = Object.assign({}, opts.headers, { 'X-Requested-With': 'XMLHttpRequest' });
+        return fetch(url, Object.assign({}, opts, { headers: headers }));
+    }
+
     async function loadConfig() {
-        const r = await fetch(`${BASE}/config_get.php`, { cache: 'no-store' });
+        const r = await request(`${BASE}/config_get.php`, { cache: 'no-store' });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
+    }
+
+    // The text of the form label, so a refused field is named as the user sees it.
+    function fieldLabel(key) {
+        const el = $('#' + key);
+        const label = (el && el.labels && el.labels[0]) || $(`label[for="${key}"]`);
+        const text = label && label.querySelector('[data-i18n]') ? label.querySelector('[data-i18n]') : label;
+        return text && text.textContent.trim() ? text.textContent.trim() : key;
     }
 
     async function saveConfig(cfg) {
         const body = new URLSearchParams();
         Object.keys(cfg).forEach((k) => body.append(k, cfg[k] == null ? '' : cfg[k]));
-        const r = await fetch(`${BASE}/config_set.php`, {
+        const r = await request(`${BASE}/config_set.php`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: body.toString(),
         });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 400 && Array.isArray(j.fields)) {
+            throw new Error(fill(t('toast.invalid_fields', 'Nothing was saved. Check: {fields}'), {
+                fields: j.fields.map(fieldLabel).join(', '),
+            }));
+        }
+        if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        return j;
     }
 
     async function service(action) {
-        const r = await fetch(`${BASE}/service.php?action=${encodeURIComponent(action)}`);
+        const r = action === 'status'
+            ? await request(`${BASE}/service.php?action=status`, { cache: 'no-store' })
+            : await request(`${BASE}/service.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ action: action }).toString(),
+            });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
     }
@@ -403,7 +431,7 @@
         const q = logOffset >= 0 ? `?offset=${logOffset}` : '';
         let j;
         try {
-            const r = await fetch(`${BASE}/log_get.php${q}`, { cache: 'no-store' });
+            const r = await request(`${BASE}/log_get.php${q}`, { cache: 'no-store' });
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
             j = await r.json();
         } catch (e) {
@@ -450,7 +478,7 @@
         const modal = $('#hsync-ignore-modal');
         const text = $('#hsync-ignore-text');
         try {
-            const r = await fetch(`${BASE}/hsyncignore_get.php`, { cache: 'no-store' });
+            const r = await request(`${BASE}/hsyncignore_get.php`, { cache: 'no-store' });
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const j = await r.json();
             if (text) text.value = j.content || '';
@@ -468,7 +496,7 @@
     async function saveIgnoreRules() {
         const text = $('#hsync-ignore-text');
         try {
-            const r = await fetch(`${BASE}/hsyncignore_set.php`, {
+            const r = await request(`${BASE}/hsyncignore_set.php`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: new URLSearchParams({ content: text ? text.value : '' }).toString(),
@@ -491,7 +519,7 @@
     }
 
     async function trustRequest(payload) {
-        const r = await fetch(`${BASE}/trust.php`, {
+        const r = await request(`${BASE}/trust.php`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams(payload).toString(),
@@ -565,7 +593,7 @@
             return;
         }
         try {
-            const r = await fetch(`${BASE}/test.php`, {
+            const r = await request(`${BASE}/test.php`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: new URLSearchParams({ target: target, host: host }).toString(),
@@ -581,7 +609,7 @@
     async function resetSyncState() {
         if (!window.confirm(t('confirm.reset_state', 'Forget the sync history of this folder? The next sync re-scans every file.'))) return;
         try {
-            const r = await fetch(`${BASE}/state_reset.php`, { method: 'POST' });
+            const r = await request(`${BASE}/state_reset.php`, { method: 'POST' });
             const j = await r.json();
             if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
             toast(t('toast.reset_ok', 'Sync state reset'), 'ok');
@@ -597,7 +625,7 @@
     // `hsync trash` on this device. A restore is a plain local write: the
     // running sync propagates it, which is why neither action stops the service.
     async function trashRequest(payload) {
-        const r = await fetch(`${BASE}/trash.php`, {
+        const r = await request(`${BASE}/trash.php`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams(payload).toString(),
@@ -731,7 +759,7 @@
         const form = new FormData();
         form.append('file', file);
         try {
-            const r = await fetch(`${BASE}/ca_cert_upload.php`, { method: 'POST', body: form });
+            const r = await request(`${BASE}/ca_cert_upload.php`, { method: 'POST', body: form });
             const j = await r.json();
             if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
             const field = $('#HSYNC_CA_CERT');
@@ -820,8 +848,8 @@
                         'Saved. Restart the sync service so the trash changes take effect.'), 'error');
                 }
                 // Re-sync the connect command with what config_set.php actually
-                // persisted: the backend normalizes values (bucket fallback,
-                // boolean true/false, empty invalid numerics), so rebuild the
+                // persisted: the backend normalizes values (clamped numbers,
+                // booleans, defaults for empty fields), so rebuild the
                 // command from the reloaded config after every successful save.
                 try { applyConfig(await loadConfig()); }
                 catch (_) { /* keep the current form values */ }

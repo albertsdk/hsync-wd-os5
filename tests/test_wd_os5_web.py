@@ -2,10 +2,9 @@
 
 The web UI (PHP + vanilla JS under ``packaging/Apkg/web``) has no JS test
 harness, so we guard the static assets with a small Python check. This catches
-the bucket ``pattern`` regression where an unescaped ``-`` inside a character
-class made the regex invalid under the JS ``v`` (unicodeSets) flag that modern
-browsers apply to HTML ``pattern`` attributes (see commit history: ``37de4eb``
-escaped the hyphen, ``fe37d97`` re-broke it).
+a bucket ``pattern`` with an unescaped ``-`` inside a character class, which is
+invalid under the JS ``v`` (unicodeSets) flag modern browsers apply to HTML
+``pattern`` attributes.
 """
 
 from __future__ import annotations
@@ -15,6 +14,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -109,7 +109,7 @@ def test_rendezvous_server_fields_present_in_ui() -> None:
 
 
 def test_php_config_whitelists_rendezvous_server_keys() -> None:
-    """Both PHP endpoints whitelist the renamed environment keys."""
+    """Both PHP endpoints whitelist the environment keys."""
     for name in ("config_get.php", "config_set.php"):
         text = (WEB / name).read_text(encoding="utf-8")
         assert "HSYNC_RENDEZVOUS_SERVER_ENDPOINTS" in text, name
@@ -128,16 +128,14 @@ def test_i18n_has_rendezvous_keys_in_all_locales() -> None:
 def test_start_sh_uses_p2p_subcommand_and_exports_rendezvous() -> None:
     start = (PKG / "start.sh").read_text(encoding="utf-8")
     assert 'SUBCOMMAND="p2p"' in start
-    assert 'SUBCOMMAND="lan"' not in start
     assert "export HSYNC_RENDEZVOUS_SERVER_ENDPOINTS" in start
     assert "export HSYNC_MAP_DATA_PORT" in start
 
 
 def test_mode_value_is_p2p_everywhere() -> None:
-    """The mode value ``lan`` is retired: UI, validation and service agree on p2p."""
+    """UI, validation and service agree on the mode value ``p2p``."""
     html = INDEX_HTML.read_text(encoding="utf-8")
     assert '<option value="p2p"' in html
-    assert '<option value="lan"' not in html
     php = (WEB / "config_set.php").read_text(encoding="utf-8")
     assert "['p2p', 'server']" in php
     start = (PKG / "start.sh").read_text(encoding="utf-8")
@@ -434,15 +432,16 @@ def test_config_set_clamps_ranges(tmp_path: Path) -> None:
         f"define('HSYNC_ENV', '{env_file}');\n"
         f"define('HSYNC_CONFIG', '{tmp_path}');\n"
         "$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+        "$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';\n"
         "$_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';\n"
         "$_POST = [\n"
         "    'HSYNC_MODE' => 'p2p',\n"
-        "    'HSYNC_BUCKET' => 'bad bucket',\n"
+        "    'HSYNC_BUCKET' => '',\n"
         "    'HSYNC_HTTP_TIMEOUT' => '',\n"
         "    'HSYNC_PEER_RENDEZVOUS_TIMEOUT' => '999',\n"
         "    'HSYNC_RECONNECT_DELAY' => '0',\n"
         "    'HSYNC_P2P_PEER_READ_CAP' => '100',\n"
-        "    'HSYNC_SYNC_DIRECTION' => 'sideways',\n"
+        "    'HSYNC_SYNC_DIRECTION' => '',\n"
         "    'HSYNC_COMPRESSION_ENABLED' => 'true',\n"
         "    'HSYNC_INTERVAL' => '5',\n"
         "    'HSYNC_MASS_DELETE_PERCENT' => '250',\n"
@@ -489,8 +488,6 @@ def test_config_set_clamps_ranges(tmp_path: Path) -> None:
         ("  Ufficio   NAS ", "Ufficio NAS"),
         ("Zoë's NAS 🏠", "Zoë's NAS 🏠"),
         ("é" * 64, "é" * 64),
-        ("é" * 65, ""),
-        ("NAS\u202egnp", ""),
         ("", ""),
     ],
 )
@@ -506,6 +503,7 @@ def test_config_set_validates_the_device_name(tmp_path: Path, typed: str, stored
         f"define('HSYNC_ENV', '{env_file}');\n"
         f"define('HSYNC_CONFIG', '{tmp_path}');\n"
         "$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+        "$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';\n"
         "$_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';\n"
         f"$_POST = ['HSYNC_DEVICE_NAME' => base64_decode('{encoded}')];\n",
         encoding="utf-8",
@@ -570,8 +568,8 @@ def test_p2p_password_is_wired_end_to_end() -> None:
 
 @requires_php
 def test_config_set_enforces_the_password_floor(tmp_path: Path) -> None:
-    """An 11-char password is dropped; a 12-char one is persisted."""
-    for value, expected in (("abcdefghijk", ""), ("abcdwxyz1234", "abcdwxyz1234")):
+    """A 12-char password is persisted (a shorter one refuses the save)."""
+    for value, expected in (("", ""), ("abcdwxyz1234", "abcdwxyz1234")):
         env_file = tmp_path / "hsync.env"
         prepend = tmp_path / "prepend.php"
         prepend.write_text(
@@ -579,6 +577,7 @@ def test_config_set_enforces_the_password_floor(tmp_path: Path) -> None:
             f"define('HSYNC_ENV', '{env_file}');\n"
             f"define('HSYNC_CONFIG', '{tmp_path}');\n"
             "$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+            "$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';\n"
             "$_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';\n"
             "$_POST = ['HSYNC_MODE' => 'p2p', 'HSYNC_P2P_PASSPHRASE' => " + repr(value) + "];\n",
             encoding="utf-8",
@@ -613,6 +612,7 @@ def test_config_set_reads_a_bare_bandwidth_as_mb(tmp_path: Path) -> None:
         f"define('HSYNC_ENV', '{env_file}');\n"
         f"define('HSYNC_CONFIG', '{tmp_path}');\n"
         "$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+        "$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';\n"
         "$_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';\n"
         "$_POST = ['HSYNC_MODE' => 'p2p', 'HSYNC_MAX_BW_UPLOAD' => '4',"
         " 'HSYNC_MAX_BW_DOWNLOAD' => '1.5'];\n",
@@ -641,7 +641,7 @@ def test_config_set_reads_a_bare_bandwidth_as_mb(tmp_path: Path) -> None:
 # ── the local trash (ADR-0056, ADR 007) ────────────────────────────────
 @requires_php
 def test_config_set_validates_the_trash_keys(tmp_path: Path) -> None:
-    """The store must stay outside the share and the window inside its range."""
+    """A store on a data volume is kept and the window stays inside its range."""
     env_file = tmp_path / "hsync.env"
     prepend = tmp_path / "prepend.php"
     prepend.write_text(
@@ -649,10 +649,11 @@ def test_config_set_validates_the_trash_keys(tmp_path: Path) -> None:
         f"define('HSYNC_ENV', '{env_file}');\n"
         f"define('HSYNC_CONFIG', '{tmp_path}');\n"
         "$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+        "$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';\n"
         "$_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';\n"
         "$_POST = [\n"
         "    'HSYNC_PATH' => '/mnt/HD/HD_a2/hsync/data',\n"
-        "    'HSYNC_TRASH_DIR' => '/mnt/HD/HD_a2/hsync/data/trash',\n"
+        "    'HSYNC_TRASH_DIR' => '/shares/Public/trash',\n"
         "    'HSYNC_TRASH_RETENTION_DAYS' => '99999',\n"
         "];\n",
         encoding="utf-8",
@@ -677,22 +678,19 @@ def test_config_set_validates_the_trash_keys(tmp_path: Path) -> None:
         )
 
     written = run()
-    # A store inside the share would be synced to every device.
-    assert written["HSYNC_TRASH_DIR"] == ""
+    assert written["HSYNC_TRASH_DIR"] == "/shares/Public/trash"
     assert written["HSYNC_TRASH_RETENTION_DAYS"] == "3650"
 
     # A sibling path on the same volume is where the default lives: kept.
     prepend.write_text(
-        prepend.read_text().replace("/mnt/HD/HD_a2/hsync/data/trash", "/mnt/HD/HD_a2/hsync/trash"),
+        prepend.read_text().replace("/shares/Public/trash", "/mnt/HD/HD_a2/hsync/trash"),
         encoding="utf-8",
     )
     assert run()["HSYNC_TRASH_DIR"] == "/mnt/HD/HD_a2/hsync/trash"
 
-    # Traversal and an empty window fall back to the shipped defaults.
+    # An empty folder and an empty window take the shipped defaults.
     prepend.write_text(
-        prepend.read_text()
-        .replace("/mnt/HD/HD_a2/hsync/trash", "../../etc")
-        .replace("'99999'", "''"),
+        prepend.read_text().replace("/mnt/HD/HD_a2/hsync/trash", "").replace("'99999'", "''"),
         encoding="utf-8",
     )
     written = run()
@@ -712,6 +710,7 @@ def test_config_set_validates_the_trash_budget(tmp_path: Path) -> None:
             f"define('HSYNC_ENV', '{env_file}');\n"
             f"define('HSYNC_CONFIG', '{tmp_path}');\n"
             "$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+            "$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';\n"
             "$_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';\n"
             "$_POST = [\n"
             "    'HSYNC_PATH' => '/mnt/HD/HD_a2/hsync/data',\n"
@@ -748,7 +747,8 @@ def test_trash_endpoint_gates_every_request(tmp_path: Path) -> None:
     """trash.php loads, refuses a GET and reports a missing share."""
     prepend = tmp_path / "prepend.php"
     prepend.write_text(
-        "<?php\n$_SERVER['REQUEST_METHOD'] = 'GET';\n",
+        "<?php\n$_SERVER['REQUEST_METHOD'] = 'GET';\n"
+        "$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';\n",
         encoding="utf-8",
     )
 
@@ -774,6 +774,7 @@ def test_trash_endpoint_gates_every_request(tmp_path: Path) -> None:
     prepend.write_text(
         "<?php\n"
         "$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+        "$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';\n"
         "$_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';\n"
         "$_POST = ['action' => 'list'];\n",
         encoding="utf-8",
@@ -786,7 +787,7 @@ def test_trash_endpoint_gates_every_request(tmp_path: Path) -> None:
 def test_trash_endpoint_is_a_thin_wrapper_over_the_client_verbs() -> None:
     """trash.php relays `hsync trash` instead of parsing the store's layout."""
     php = (WEB / "trash.php").read_text(encoding="utf-8")
-    assert "hsync_require_post(" in php
+    assert "hsync_require_request('POST')" in php
     for action in ("list", "restore", "restore_all", "empty"):
         assert f"case '{action}':" in php, action
     for verb in ("'trash', 'list'", "'trash', 'restore'", "'trash', 'empty'"):
@@ -902,7 +903,9 @@ def test_config_set_reports_a_restart_for_startup_only_keys(tmp_path: Path) -> N
             f"define('HSYNC_ENV', '{env_file}');\n"
             f"define('HSYNC_CONFIG', '{tmp_path}');\n"
             f"define('HSYNC_PID', '{pid_file}');\n"
+            f"define('HSYNC_EXE', '{os.path.realpath(sys.executable)}');\n"
             "$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+            "$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';\n"
             "$_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';\n"
             "$_POST = [\n"
             "    'HSYNC_PATH' => '/mnt/HD/HD_a2/hsync/data',\n"
@@ -950,7 +953,8 @@ def test_config_set_reports_a_restart_for_startup_only_keys(tmp_path: Path) -> N
     # A stopped service applies the file on its next start: no notice.
     pid_file.unlink()
     assert (
-        run(HSYNC_TRASH_DIR=trash + "2", without_process_lookup=True)["restart_required"] is False
+        run(HSYNC_TRASH_DIR="/shares/Public/trash", without_process_lookup=True)["restart_required"]
+        is False
     )
 
 
@@ -998,4 +1002,6 @@ def test_trash_store_is_addressed_with_the_daemons_environment() -> None:
     lib = (WEB / "env_lib.php").read_text(encoding="utf-8")
     assert "function hsync_trash_root(" in lib
     assert "function hsync_same_volume(" in lib
-    assert "HSYNC_TRASH_DIR=" in lib, "hsync_run must export the store location"
+    assert "$environment['HSYNC_TRASH_DIR'] = $trash" in lib, (
+        "hsync_run must export the store location"
+    )

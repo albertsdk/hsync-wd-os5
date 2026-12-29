@@ -6,9 +6,6 @@
 # can still reach the icon and the configuration page after a reboot in case
 # /var/www is repopulated from a read-only template.
 
-LOG=/tmp/debug_apkg
-[ -f "$LOG" ] && echo "APKG_DEBUG: $0 $*" >> "$LOG"
-
 APKG_PATH=$(readlink -f "$1")
 . "${APKG_PATH}/env"
 

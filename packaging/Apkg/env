@@ -24,3 +24,27 @@ HSYNC_PID_FILE="${HSYNC_RUN_DIR}/hsync.pid"
 # the icon and the configuration page at http://<NAS>/apps/${APKG_NAME}/.
 # This is the convention used by the stock OS5 apps (Transmission, clamAV…).
 WEB_ROOT="/var/www/apps/${APKG_NAME}"
+
+# Messages of the lifecycle hooks. The directory is writable by root only.
+HSYNC_HOOK_LOG="${HSYNC_LOG_DIR}/package.log"
+
+# Print the pids among the arguments that run the packaged binary ($1). The pid
+# file outlives a crash or a reboot, so a pid alone never identifies the daemon.
+hsync_daemon_pids() {
+    _binary=$(readlink -f "$1")
+    shift
+    for _pid in "$@"; do
+        case "${_pid}" in ''|*[!0-9]*) continue ;; esac
+        _exe=$(readlink "/proc/${_pid}/exe" 2>/dev/null) || continue
+        # The kernel marks an executable replaced under a running process.
+        [ "${_exe% (deleted)}" = "${_binary}" ] && echo "${_pid}"
+    done
+    return 0
+}
+
+# Print the pids of the running daemon; $1 is the package directory.
+hsync_running_pids() {
+    # shellcheck disable=SC2046
+    hsync_daemon_pids "$1/bin/${BINARY}/${BINARY}" \
+        $(cat "${HSYNC_PID_FILE}" 2>/dev/null) $(pidof "${BINARY}" 2>/dev/null) | sort -u
+}

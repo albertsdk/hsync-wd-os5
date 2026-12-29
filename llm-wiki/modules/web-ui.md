@@ -28,6 +28,12 @@ Config flow: `config_get.php` → `app.js::applyConfig` → form → `app.js::co
   (`tests/test_wd_os5_web.py::test_php_whitelists_match_the_form`); only the retry waits
   are whitelisted without a field. `config_set.php` writes the **whole** set, so a key
   without a field resets to its default on Save (ADR 006).
+- Every endpoint, reads included, first calls `env_lib.php::hsync_require_request`
+  (`X-Requested-With` header, `Sec-Fetch-Site`, method); `app.js::request` is the only
+  fetch wrapper and adds the header. Authentication is the dashboard proxy's: OS5
+  documents no session helper for packages.
+- `config_set.php::REFUSE_INVALID_KEYS`: an invalid non-empty value answers 400
+  `invalid_fields` and writes nothing; `app.js::saveConfig` names the fields by label.
 - Every numeric field is clamped to the range the engine accepts, so a saved file is
   always launchable. Every boolean the server normalises is a checkbox the UI collects
   (`test_every_boolean_key_is_normalized`).

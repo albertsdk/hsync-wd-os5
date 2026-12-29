@@ -11,7 +11,7 @@
 
 require __DIR__ . '/env_lib.php';
 
-hsync_require_post();
+hsync_require_request('POST');
 
 $folder = hsync_data_path();
 if (!is_dir($folder)) {

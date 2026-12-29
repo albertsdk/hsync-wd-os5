@@ -24,8 +24,23 @@ function hsync_reply(array $payload, int $status = 200): void {
     exit;
 }
 
-function hsync_require_post(): void {
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+/**
+ * Admit only requests the package's own page sends.
+ *
+ * The dashboard proxy admits only signed-in browsers, which says nothing about
+ * the page that made the browser send the request. A page of another origin
+ * cannot add a custom header without a CORS preflight, which no endpoint
+ * answers, and ``Sec-Fetch-Site`` is written by the browser itself. Every
+ * endpoint calls this before it reads any input; actions that change something
+ * accept POST only.
+ */
+function hsync_require_request(string $method): void {
+    if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest'
+        || !in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-origin', ['same-origin', 'none'], true)) {
+        hsync_reply(['ok' => false, 'error' => 'forbidden'], 403);
+    }
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== $method) {
+        header('Allow: ' . $method);
         hsync_reply(['ok' => false, 'error' => 'method_not_allowed'], 405);
     }
 }
@@ -93,6 +108,54 @@ function hsync_sync_direction(): string {
     return $direction;
 }
 
+/** True when $path is $dir or lies below it (both absolute, compared by component). */
+function hsync_path_within(string $path, string $dir): bool {
+    return str_starts_with(rtrim($path, '/') . '/', rtrim($dir, '/') . '/');
+}
+
+/**
+ * True when $path may hold synced files or the trash store.
+ *
+ * The service runs as root, so the folder must be a real folder of a data
+ * volume: never the system, a whole volume, the installed package or the
+ * service's own configuration and state. Symlinks are resolved on the part of
+ * the path that exists. $own lists the folders below HSYNC_ROOT that the
+ * setting may use.
+ */
+function hsync_is_data_path(string $path, array $own): bool {
+    $volumes = '#^(?:/mnt/HD/HD_[a-z][0-9]+|/mnt/USB/[^/]+|/shares)/[^/]+#';
+    if (str_contains($path, '..') || !preg_match($volumes, $path)) {
+        return false;
+    }
+    $candidates = [$path];
+    $existing = hsync_existing_ancestor($path);
+    if (preg_match($volumes, $existing)) {
+        $real = realpath($existing);
+        if ($real === false) {
+            return false;
+        }
+        $candidates[] = $real . substr($path, strlen($existing));
+    }
+    $protected = [HSYNC_ROOT, HSYNC_PKG_DIR, '/mnt/HD/HD_a2/Nas_Prog'];
+    foreach ($candidates as $candidate) {
+        foreach ($own as $dir) {
+            if (hsync_path_within($candidate, $dir)) {
+                continue 2;
+            }
+        }
+        if (!preg_match($volumes, $candidate)
+            || preg_match('#^/shares/Volume_[0-9]+/*$#', $candidate)) {
+            return false;
+        }
+        foreach ($protected as $dir) {
+            if (hsync_path_within($dir, $candidate) || hsync_path_within($candidate, $dir)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 /** Nearest existing ancestor of $path, so a not-yet-created store is comparable. */
 function hsync_existing_ancestor(string $path): string {
     $dir = $path;
@@ -119,11 +182,24 @@ function hsync_pid_file(): string {
     return defined('HSYNC_PID') ? HSYNC_PID : HSYNC_ROOT . '/run/hsync.pid';
 }
 
+/** True when $pid runs the packaged binary (``HSYNC_EXE`` overrides it for tests). */
+function hsync_is_daemon_pid(string $pid): bool {
+    if (!ctype_digit($pid) || $pid === '0') {
+        return false;
+    }
+    $exe = @readlink('/proc/' . $pid . '/exe');
+    $binary = realpath(defined('HSYNC_EXE') ? HSYNC_EXE : HSYNC_BINARY);
+    // The kernel marks an executable replaced under a running process.
+    return $exe !== false && $binary !== false
+        && in_array($exe, [$binary, $binary . ' (deleted)'], true);
+}
+
 /**
  * True when the packaged daemon is running.
  *
  * Fastest-first, no external forks in the normal case: the pid file start.sh
- * writes, then ``pidof`` as a fallback for a hardened php.ini or a stale file.
+ * writes, then ``pidof``. The pid file lives on the data volume and outlives a
+ * crash or a reboot, so a pid counts only when it runs the packaged binary.
  * Consumers: ``service.php`` (start/stop/status) and ``config_set.php`` (a
  * setting the daemon reads only at startup needs a restart to reach it).
  */
@@ -131,32 +207,41 @@ function hsync_service_running(): bool {
     $pid_file = hsync_pid_file();
     if (is_readable($pid_file)) {
         $pid = trim((string)@file_get_contents($pid_file));
-        if (ctype_digit($pid) && $pid !== '0') {
-            return is_dir('/proc/' . $pid);
+        if (hsync_is_daemon_pid($pid)) {
+            return true;
         }
     }
     if (function_exists('shell_exec')) {
         $out = @shell_exec('pidof ' . escapeshellarg(basename(HSYNC_BINARY)) . ' 2>/dev/null');
-        return $out !== null && trim($out) !== '';
+        foreach (preg_split('/\s+/', trim((string)$out)) as $pid) {
+            if (hsync_is_daemon_pid($pid)) {
+                return true;
+            }
+        }
     }
     return false;
 }
 
-/** Run the packaged binary with the state and trash directories the service uses. */
+/**
+ * Run the packaged binary with the state and trash directories the service uses.
+ *
+ * The argument vector and the environment go straight to the process: no shell
+ * is involved, and the password never appears in a command line.
+ */
 function hsync_run(array $args): array {
     $env = hsync_parse_env(HSYNC_ENV_FILE);
     $trash = hsync_trash_override();
-    $command = 'HSYNC_STATE_DIR=' . escapeshellarg(HSYNC_STATE_DIR)
-        . ' HSYNC_P2P_PASSPHRASE=' . escapeshellarg((string)($env['HSYNC_P2P_PASSPHRASE'] ?? ''))
+    $environment = getenv();
+    $environment['HSYNC_STATE_DIR'] = HSYNC_STATE_DIR;
+    $environment['HSYNC_P2P_PASSPHRASE'] = (string)($env['HSYNC_P2P_PASSPHRASE'] ?? '');
+    if ($trash !== '') {
         // A relocated store must be addressed by the maintenance verbs too, or
         // a restore would look in the default location (ADR-0056).
-        . ($trash !== '' ? ' HSYNC_TRASH_DIR=' . escapeshellarg($trash) : '')
-        . ' ' . escapeshellarg(HSYNC_BINARY);
-    foreach ($args as $arg) {
-        $command .= ' ' . escapeshellarg((string)$arg);
+        $environment['HSYNC_TRASH_DIR'] = $trash;
     }
+    $command = [defined('HSYNC_EXE') ? HSYNC_EXE : HSYNC_BINARY, ...array_map('strval', $args)];
     $descriptors = [1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
-    $proc = proc_open($command, $descriptors, $pipes);
+    $proc = @proc_open($command, $descriptors, $pipes, null, $environment);
     if (!is_resource($proc)) {
         return [false, '', 'cannot_execute'];
     }
@@ -175,7 +260,7 @@ function hsync_write_private(string $target, string $content): bool {
     if ($tmp === false) {
         return false;
     }
-    if (file_put_contents($tmp, $content) === false) {
+    if (file_put_contents($tmp, $content) !== strlen($content)) {
         @unlink($tmp);
         return false;
     }

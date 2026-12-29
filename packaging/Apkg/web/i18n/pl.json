@@ -137,6 +137,7 @@
     "toast.saved": "Konfiguracja zapisana",
     "toast.restart_required": "Zapisano. Uruchom ponownie usługę synchronizacji, aby zastosować zmiany kosza.",
     "toast.save_error": "Zapis nie powiódł się",
+    "toast.invalid_fields": "Nic nie zapisano. Sprawdź: {fields}",
     "toast.load_error": "Nie udało się wczytać konfiguracji",
     "toast.started": "Usługa uruchomiona",
     "toast.stopped": "Usługa zatrzymana",

@@ -62,7 +62,7 @@ unmasked command.
 
 | Button | Effect |
 | --- | --- |
-| **Save** | Validates the form and writes `hsync.env` |
+| **Save** | Validates the form and writes `hsync.env`; if a field is invalid, nothing is saved and the page names it |
 | **Start** | Starts the service with the saved configuration |
 | **Stop** | Stops the service; synced files are untouched |
 | **Restart** | Stop, then start |
@@ -131,7 +131,7 @@ are restorable on that device only.
 ## Reset sync state
 
 **Reset sync state…** stops the service, quarantines the local sync state and
-starts the service again. Use it when the NAS and its peers disagree about what
+starts the service again if it was running. Use it when the NAS and its peers disagree about what
 is already synced (for example after restoring a share from a backup). Your
 files are untouched. The next cycle re-scans every file, transfers only what
 differs and keeps a conflict copy when both sides changed.

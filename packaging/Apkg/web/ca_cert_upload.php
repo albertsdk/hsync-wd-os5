@@ -9,7 +9,7 @@
 
 require __DIR__ . '/env_lib.php';
 
-hsync_require_post();
+hsync_require_request('POST');
 
 if (!isset($_FILES['file']) || !is_uploaded_file($_FILES['file']['tmp_name'])) {
     hsync_reply(['ok' => false, 'error' => 'missing_file'], 400);

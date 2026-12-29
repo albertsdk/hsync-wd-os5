@@ -137,6 +137,7 @@
     "toast.saved": "Configuración guardada",
     "toast.restart_required": "Guardado. Reinicia el servicio de sincronización para aplicar los cambios de la papelera.",
     "toast.save_error": "Error al guardar",
+    "toast.invalid_fields": "No se ha guardado nada. Revisa: {fields}",
     "toast.load_error": "Error al cargar la configuración",
     "toast.started": "Servicio iniciado",
     "toast.stopped": "Servicio detenido",
