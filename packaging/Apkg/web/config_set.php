@@ -50,6 +50,51 @@ const DEFAULT_VALUES = [
     'HSYNC_SERVER_TRUST' => 'auto',
 ];
 
+// Accepted values of the choice settings; anything else counts as invalid.
+const ENUM_VALUES = [
+    'HSYNC_MODE' => ['p2p', 'server'],
+    'HSYNC_SYNC_DIRECTION' => ['bidirectional', 'upload-only', 'download-only'],
+    'HSYNC_DELETION_POLICY' => ['keep', 'propagate'],
+    // auto races QUIC/UDP and TLS/TCP.
+    'HSYNC_RENDEZVOUS_TRANSPORT' => ['auto', 'quic', 'tcp'],
+    'HSYNC_P2P_TRUST' => ['auto', 'ask', 'strict'],
+    'HSYNC_RENDEZVOUS_SERVER_TRUST' => ['auto', 'ask', 'strict', 'none'],
+    // auto prefers a CA chain, else remembers.
+    'HSYNC_SERVER_TRUST' => ['auto', 'ask', 'strict', 'none'],
+];
+
+// Integer settings: [minimum, maximum, fallback], applied by clamp_int().
+const INT_RANGES = [
+    // 0 keeps a trashed file until the size budget prunes it or the trash is
+    // emptied (ADR-0056).
+    'HSYNC_TRASH_RETENTION_DAYS' => [0, 3650, 30],
+    // Byte budget of the whole trash store, the unit the client's
+    // HSYNC_TRASH_MAX_SIZE uses; the form edits whole GB and app.js converts.
+    // 0 = derive it from the filesystem that hosts the trash. 1 TiB is the
+    // ceiling the form offers.
+    'HSYNC_TRASH_MAX_SIZE' => [0, 1099511627776, 0],
+    'HSYNC_PEER_RENDEZVOUS_TIMEOUT' => [5, 60, 10],
+    'HSYNC_HTTP_TIMEOUT' => [1, 300, 30],
+    'HSYNC_RECONNECT_DELAY' => [1, 60, 5],
+    'HSYNC_STABILITY_DELAY' => [1, 60, 5],
+    'HSYNC_MAX_WAIT_TIMEOUT' => [10, 3600, 120],
+    // 0 = let auto-tuning decide the parallelism.
+    'HSYNC_MAX_CONCURRENT_TRANSFERS' => [0, 20, 0],
+    'HSYNC_MASS_DELETE_THRESHOLD' => [0, 100000, 50],
+    'HSYNC_MASS_DELETE_PERCENT' => [0, 100, 50],
+    'HSYNC_P2P_PEER_READ_CAP' => [1, 32, 2],
+    'HSYNC_P2P_PEER_SOURCES_MAX' => [1, 8, 3],
+    // 0 = auto-assign.
+    'HSYNC_P2P_PORT' => [0, 65535, 0],
+    'HSYNC_MAX_INBOUND_SIZE_MB' => [0, 10000000, 10240],
+    'HSYNC_INTERVAL' => [0, 3600, 0],
+    'HSYNC_DELTA_MIN_FILE_SIZE' => [0, 1048576, 256],
+    'HSYNC_DELTA_MIN_FILE_SIZE_P2P' => [0, 1048576, 1024],
+];
+
+// A size with an explicit unit ("500MB", "2 GiB").
+const SIZE_WITH_UNIT_RE = '/^[0-9]+(\.[0-9]+)?\s*(B|K|KB|KiB|M|MB|MiB|G|GB|GiB|T|TB|TiB)$/i';
+
 // Content-type check.
 $ct = $_SERVER['CONTENT_TYPE'] ?? '';
 if (strpos($ct, 'application/x-www-form-urlencoded') === false) {
@@ -106,11 +151,14 @@ foreach (HSYNC_CONFIG_KEYS as $key) {
     $val = trim($val);
     $typed = $val;
 
+    if (isset(INT_RANGES[$key])) {
+        $val = clamp_int($val, ...INT_RANGES[$key]);
+    } elseif (isset(ENUM_VALUES[$key]) && !in_array($val, ENUM_VALUES[$key], true)) {
+        $val = '';
+    }
+
     // Defensive validation for fields with strict grammars.
     switch ($key) {
-        case 'HSYNC_MODE':
-            if (!in_array($val, ['p2p', 'server'], true)) $val = '';
-            break;
         case 'HSYNC_DEVICE_NAME':
             // Same grammar as the client (hsync_common/device_name.py), which
             // refuses to start on an invalid name. Empty = the NAS host name.
@@ -123,11 +171,6 @@ foreach (HSYNC_CONFIG_KEYS as $key) {
         case 'HSYNC_PATH':
             // A folder of a data volume (env_lib.php::hsync_is_data_path).
             if (!hsync_is_data_path($val, [HSYNC_DEFAULT_DATA])) $val = '';
-            break;
-        case 'HSYNC_SYNC_DIRECTION':
-            if (!in_array($val, ['bidirectional', 'upload-only', 'download-only'], true)) {
-                $val = '';
-            }
             break;
         case 'HSYNC_FILTER_PATH':
             // Bucket-relative subfolder: never absolute, never a traversal.
@@ -168,19 +211,9 @@ foreach (HSYNC_CONFIG_KEYS as $key) {
                 && !preg_match('/^https:\/\//', $val)) $val = '';
             break;
         case 'HSYNC_RENDEZVOUS_SERVER_FINGERPRINTS':
+        case 'HSYNC_SERVER_FINGERPRINTS':
             // Empty (no pin) or up to two 'sha256:<hex64>' / '<hex64>' pins,
             // comma-separated.
-            if ($val !== '') {
-                $parts = array_map('trim', explode(',', $val));
-                $valid = count($parts) <= 2;
-                foreach ($parts as $p) {
-                    if (!preg_match('/^(sha256:)?[0-9a-fA-F]{64}$/', $p)) $valid = false;
-                }
-                if (!$valid) $val = '';
-            }
-            break;
-        case 'HSYNC_SERVER_FINGERPRINTS':
-            // Same grammar as the rendezvous pins: empty or up to two sha256 pins.
             if ($val !== '') {
                 $parts = array_map('trim', explode(',', $val));
                 $valid = count($parts) <= 2;
@@ -210,19 +243,6 @@ foreach (HSYNC_CONFIG_KEYS as $key) {
             }
             $val = implode(',', $ports);
             break;
-        case 'HSYNC_RENDEZVOUS_SERVER_TRUST':
-            // Rendezvous-server identity check.
-            if (!in_array($val, ['auto', 'ask', 'strict', 'none'], true)) $val = '';
-            break;
-        case 'HSYNC_RENDEZVOUS_TRANSPORT':
-            // Transport(s) used to reach the rendezvous server(s) (auto
-            // races QUIC/UDP and TLS/TCP).
-            if (!in_array($val, ['auto', 'quic', 'tcp'], true)) $val = '';
-            break;
-        case 'HSYNC_SERVER_TRUST':
-            // Server identity check (auto prefers a CA chain, else remembers).
-            if (!in_array($val, ['auto', 'ask', 'strict', 'none'], true)) $val = '';
-            break;
         case 'HSYNC_MIN_FREE_DISK':
             // A size with an explicit unit ("500MB", "2GB") or "0" (off): the
             // client rejects a bare number so a value cannot be read as bytes
@@ -230,7 +250,7 @@ foreach (HSYNC_CONFIG_KEYS as $key) {
             if ($val === '0') {
                 break;
             }
-            if (!preg_match('/^[0-9]+(\.[0-9]+)?\s*(B|K|KB|KiB|M|MB|MiB|G|GB|GiB|T|TB|TiB)$/i', $val)) $val = '';
+            if (!preg_match(SIZE_WITH_UNIT_RE, $val)) $val = '';
             break;
         case 'HSYNC_MAX_BW_UPLOAD':
         case 'HSYNC_MAX_BW_DOWNLOAD':
@@ -240,7 +260,7 @@ foreach (HSYNC_CONFIG_KEYS as $key) {
             if (preg_match('/^[0-9]+(\.[0-9]+)?$/', $val)) {
                 $val .= 'MB';
             }
-            if ($val !== '' && !preg_match('/^[0-9]+(\.[0-9]+)?\s*(B|K|KB|KiB|M|MB|MiB|G|GB|GiB|T|TB|TiB)$/i', $val)) {
+            if ($val !== '' && !preg_match(SIZE_WITH_UNIT_RE, $val)) {
                 $val = '';
             }
             break;
@@ -262,43 +282,6 @@ foreach (HSYNC_CONFIG_KEYS as $key) {
                 $val = '';
             }
             break;
-        case 'HSYNC_TRASH_RETENTION_DAYS':
-            // How long a trashed file stays restorable; 0 keeps it until the
-            // size budget prunes it or the trash is emptied (ADR-0056).
-            $val = clamp_int($val, 0, 3650, 30);
-            break;
-        case 'HSYNC_TRASH_MAX_SIZE':
-            // Byte budget of the whole trash store, the unit the client's
-            // HSYNC_TRASH_MAX_SIZE uses; the form edits whole GB and app.js
-            // converts. 0 = derive it from the filesystem that hosts the trash.
-            // 1 TiB is the ceiling the form offers.
-            $val = clamp_int($val, 0, 1099511627776, 0);
-            break;
-        case 'HSYNC_PEER_RENDEZVOUS_TIMEOUT':
-            $val = clamp_int($val, 5, 60, 10);
-            break;
-        case 'HSYNC_HTTP_TIMEOUT':
-            $val = clamp_int($val, 1, 300, 30);
-            break;
-        case 'HSYNC_RECONNECT_DELAY':
-            $val = clamp_int($val, 1, 60, 5);
-            break;
-        case 'HSYNC_STABILITY_DELAY':
-            $val = clamp_int($val, 1, 60, 5);
-            break;
-        case 'HSYNC_MAX_WAIT_TIMEOUT':
-            $val = clamp_int($val, 10, 3600, 120);
-            break;
-        case 'HSYNC_MAX_CONCURRENT_TRANSFERS':
-            // 0 = let auto-tuning decide the parallelism.
-            $val = clamp_int($val, 0, 20, 0);
-            break;
-        case 'HSYNC_MASS_DELETE_THRESHOLD':
-            $val = clamp_int($val, 0, 100000, 50);
-            break;
-        case 'HSYNC_MASS_DELETE_PERCENT':
-            $val = clamp_int($val, 0, 100, 50);
-            break;
         case 'HSYNC_P2P_PASSPHRASE':
             // User password: the client enforces >=12 characters and derives
             // the group key. Count code points (not bytes) when mbstring is
@@ -308,43 +291,13 @@ foreach (HSYNC_CONFIG_KEYS as $key) {
                 : strlen($val);
             if ($val !== '' && $password_len < 12) $val = '';
             break;
-        case 'HSYNC_P2P_PEER_READ_CAP':
-            $val = clamp_int($val, 1, 32, 2);
-            break;
-        case 'HSYNC_P2P_PEER_SOURCES_MAX':
-            $val = clamp_int($val, 1, 8, 3);
-            break;
-        case 'HSYNC_P2P_PORT':
-            // 0 = auto-assign.
-            $val = clamp_int($val, 0, 65535, 0);
-            break;
-        case 'HSYNC_MAX_INBOUND_SIZE_MB':
-            $val = clamp_int($val, 0, 10000000, 10240);
-            break;
         case 'HSYNC_INTERVAL':
             // 0 disables the periodic check; any other value is 20-3600 s.
-            $interval = clamp_int($val, 0, 3600, 0);
-            if ((int)$interval !== 0 && (int)$interval < 20) $interval = '20';
-            $val = $interval;
-            break;
-        case 'HSYNC_DELTA_MIN_FILE_SIZE':
-        case 'HSYNC_DELTA_MIN_FILE_SIZE_P2P':
-            $val = clamp_int(
-                $val,
-                0,
-                1048576,
-                $key === 'HSYNC_DELTA_MIN_FILE_SIZE' ? 256 : 1024
-            );
+            if ((int)$val !== 0 && (int)$val < 20) $val = '20';
             break;
         case 'HSYNC_TRANSFER_RETRY_MIN_WAIT':
         case 'HSYNC_TRANSFER_RETRY_MAX_WAIT':
             if (!preg_match('/^[0-9]*\.?[0-9]*$/', $val)) $val = '';
-            break;
-        case 'HSYNC_P2P_TRUST':
-            if (!in_array($val, ['auto', 'ask', 'strict'], true)) $val = '';
-            break;
-        case 'HSYNC_DELETION_POLICY':
-            if (!in_array($val, ['keep', 'propagate'], true)) $val = '';
             break;
         case 'HSYNC_PREFER_MASTER':
         case 'HSYNC_NEVER_MASTER':

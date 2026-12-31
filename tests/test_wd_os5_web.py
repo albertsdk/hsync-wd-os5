@@ -202,8 +202,7 @@ def test_rendezvous_transport_field_is_wired_end_to_end() -> None:
     assert "HSYNC_RENDEZVOUS_TRANSPORT" in _php_keys()
 
     php = (WEB / "config_set.php").read_text(encoding="utf-8")
-    assert "case 'HSYNC_RENDEZVOUS_TRANSPORT':" in php
-    assert "['auto', 'quic', 'tcp']" in php
+    assert "'HSYNC_RENDEZVOUS_TRANSPORT' => ['auto', 'quic', 'tcp']" in php
 
     start = (PKG / "start.sh").read_text(encoding="utf-8")
     assert "HSYNC_RENDEZVOUS_TRANSPORT:=auto" in start

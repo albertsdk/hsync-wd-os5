@@ -2,7 +2,7 @@
 
 `docs/configuration.md` is the user-facing reference for every `HSYNC_*` key.
 The ranges it documents are enforced by `packaging/Apkg/web/config_set.php`
-(`clamp_int`), so a change there without a docs change would leave operators
+(`INT_RANGES`), so a change there without a docs change would leave operators
 with a wrong reference: this test fails in that case.
 """
 
@@ -16,46 +16,18 @@ CONFIG_SET = ROOT / "packaging" / "Apkg" / "web" / "config_set.php"
 ENV_LIB = ROOT / "packaging" / "Apkg" / "web" / "env_lib.php"
 REFERENCE = ROOT / "docs" / "configuration.md"
 
-_CASE_RE = re.compile(r"^\s*case '(HSYNC_[A-Z0-9_]+)':")
-_CLAMP_RE = re.compile(
-    r"clamp_int\(\s*\$val,\s*(\d+),\s*(\d+),\s*(.+?)\)\s*;",
-    re.DOTALL,
-)
+_RANGE_RE = re.compile(r"'(HSYNC_[A-Z0-9_]+)' => \[(\d+), (\d+), (\d+)\],")
 
 
-def _clamped_ranges() -> dict[str, tuple[int, int, int | None]]:
+def _clamped_ranges() -> dict[str, tuple[int, int, int]]:
     """Map each clamped key to (min, max, fallback) from config_set.php."""
-    lines = CONFIG_SET.read_text(encoding="utf-8").splitlines()
-    ranges: dict[str, tuple[int, int, int | None]] = {}
-    pending: list[str] = []
-    in_case_run = False
-
-    index = 0
-    while index < len(lines):
-        line = lines[index]
-        case = _CASE_RE.match(line)
-        if case:
-            # Consecutive `case` lines share one body (e.g. the two delta
-            # floors); a new run after other statements is a different key.
-            if not in_case_run:
-                pending = []
-            pending.append(case.group(1))
-            in_case_run = True
-            index += 1
-            continue
-        if "clamp_int(" in line and pending:
-            # The call may span several lines (the delta floors use a ternary
-            # fallback), so match against the following block.
-            block = "\n".join(lines[index : index + 8])
-            call = _CLAMP_RE.search(block)
-            assert call is not None, pending
-            fallback_raw = call.group(3).strip()
-            fallback = int(fallback_raw) if fallback_raw.isdigit() else None
-            for key in pending:
-                ranges[key] = (int(call.group(1)), int(call.group(2)), fallback)
-            pending = []
-        in_case_run = False
-        index += 1
+    php = CONFIG_SET.read_text(encoding="utf-8")
+    block = php.split("const INT_RANGES = [", 1)[1].split("\n];", 1)[0]
+    ranges = {
+        key: (int(minimum), int(maximum), int(fallback))
+        for key, minimum, maximum, fallback in _RANGE_RE.findall(block)
+    }
+    assert len(ranges) == block.count("=>"), "INT_RANGES entry not understood"
     return ranges
 
 
@@ -94,7 +66,7 @@ def test_documented_ranges_match_the_clamping_code() -> None:
             continue
         default_cell, allowed_cell = row
 
-        if fallback is not None and default_cell.strip("`") != str(fallback):
+        if default_cell.strip("`") != str(fallback):
             problems.append(
                 f"{key}: docs default {default_cell!r} != config_set fallback {fallback}"
             )
