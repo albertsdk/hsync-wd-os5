@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_SET = ROOT / "packaging" / "Apkg" / "web" / "config_set.php"
+ENV_LIB = ROOT / "packaging" / "Apkg" / "web" / "env_lib.php"
 REFERENCE = ROOT / "docs" / "configuration.md"
 
 _CASE_RE = re.compile(r"^\s*case '(HSYNC_[A-Z0-9_]+)':")
@@ -73,8 +74,8 @@ def _documented_rows() -> dict[str, tuple[str, str]]:
 
 def test_every_documented_key_is_whitelisted() -> None:
     """A documented key that the web UI cannot persist is a dead instruction."""
-    php = CONFIG_SET.read_text(encoding="utf-8")
-    block = php.split("const KEYS = [", 1)[1].split("];", 1)[0]
+    php = ENV_LIB.read_text(encoding="utf-8")
+    block = php.split("const HSYNC_CONFIG_KEYS = [", 1)[1].split("];", 1)[0]
     whitelisted = set(re.findall(r"'(HSYNC_[A-Z0-9_]+)'", block))
     documented = set(_documented_rows())
     assert documented, "no HSYNC_* rows found in docs/configuration.md"

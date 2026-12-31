@@ -109,11 +109,8 @@ def test_rendezvous_server_fields_present_in_ui() -> None:
 
 
 def test_php_config_whitelists_rendezvous_server_keys() -> None:
-    """Both PHP endpoints whitelist the environment keys."""
-    for name in ("config_get.php", "config_set.php"):
-        text = (WEB / name).read_text(encoding="utf-8")
-        assert "HSYNC_RENDEZVOUS_SERVER_ENDPOINTS" in text, name
-        assert "HSYNC_MAP_DATA_PORT" in text, name
+    """The shared PHP whitelist holds the rendezvous keys."""
+    assert {"HSYNC_RENDEZVOUS_SERVER_ENDPOINTS", "HSYNC_MAP_DATA_PORT"} <= _php_keys()
 
 
 def test_i18n_has_rendezvous_keys_in_all_locales() -> None:
@@ -177,9 +174,7 @@ def test_rendezvous_ports_field_is_wired_end_to_end() -> None:
     html = INDEX_HTML.read_text(encoding="utf-8")
     assert 'id="HSYNC_RENDEZVOUS_SERVER_EXTRA_PORTS"' in html
 
-    for name in ("config_get.php", "config_set.php"):
-        text = (WEB / name).read_text(encoding="utf-8")
-        assert "HSYNC_RENDEZVOUS_SERVER_EXTRA_PORTS" in text, name
+    assert "HSYNC_RENDEZVOUS_SERVER_EXTRA_PORTS" in _php_keys()
 
     php = (WEB / "config_set.php").read_text(encoding="utf-8")
     assert "case 'HSYNC_RENDEZVOUS_SERVER_EXTRA_PORTS':" in php
@@ -204,9 +199,7 @@ def test_rendezvous_transport_field_is_wired_end_to_end() -> None:
     assert 'option value="auto"' in html
     assert 'option value="tcp"' in html
 
-    for name in ("config_get.php", "config_set.php"):
-        text = (WEB / name).read_text(encoding="utf-8")
-        assert "HSYNC_RENDEZVOUS_TRANSPORT" in text, name
+    assert "HSYNC_RENDEZVOUS_TRANSPORT" in _php_keys()
 
     php = (WEB / "config_set.php").read_text(encoding="utf-8")
     assert "case 'HSYNC_RENDEZVOUS_TRANSPORT':" in php
@@ -276,9 +269,10 @@ def _form_names() -> set[str]:
     return set(re.findall(r'name="(HSYNC_[A-Z0-9_]+)"', html))
 
 
-def _php_keys(name: str) -> set[str]:
-    text = (WEB / name).read_text(encoding="utf-8")
-    block = text.split("const KEYS = [", 1)[1].split("];", 1)[0]
+def _php_keys() -> set[str]:
+    """The settings whitelist both configuration endpoints iterate."""
+    text = (WEB / "env_lib.php").read_text(encoding="utf-8")
+    block = text.split("const HSYNC_CONFIG_KEYS = [", 1)[1].split("];", 1)[0]
     return set(re.findall(r"'(HSYNC_[A-Z0-9_]+)'", block))
 
 
@@ -289,15 +283,16 @@ def test_php_whitelists_match_the_form() -> None:
     form field: the desktop does not expose them either, and keeping them means
     a hand-edited value survives a save.
     """
-    get_keys = _php_keys("config_get.php")
-    set_keys = _php_keys("config_set.php")
+    for name in ("config_get.php", "config_set.php"):
+        text = (WEB / name).read_text(encoding="utf-8")
+        assert "foreach (HSYNC_CONFIG_KEYS as" in text, name
+    keys = _php_keys()
     form = _form_names()
-    assert get_keys == set_keys
-    assert form <= get_keys, sorted(form - get_keys)
-    assert get_keys - form == {
+    assert form <= keys, sorted(form - keys)
+    assert keys - form == {
         "HSYNC_TRANSFER_RETRY_MIN_WAIT",
         "HSYNC_TRANSFER_RETRY_MAX_WAIT",
-    }, sorted(get_keys - form)
+    }, sorted(keys - form)
 
 
 def test_every_boolean_key_is_normalized() -> None:
@@ -536,8 +531,8 @@ def test_p2p_password_is_wired_end_to_end() -> None:
 
     for name in ("config_get.php", "config_set.php"):
         text = (WEB / name).read_text(encoding="utf-8")
-        assert "HSYNC_P2P_PASSPHRASE" in text, name
         assert "HSYNC_P2P_KEY" not in text, name
+    assert "HSYNC_P2P_PASSPHRASE" in _php_keys()
 
     start = (PKG / "start.sh").read_text(encoding="utf-8")
     assert "export HSYNC_P2P_PASSPHRASE" in start
@@ -864,8 +859,7 @@ def test_trash_keys_are_translated_in_all_locales() -> None:
 def test_trash_settings_reach_the_launcher() -> None:
     """Every key is whitelisted, editable and translated into the launch."""
     trash_keys = {"HSYNC_TRASH_DIR", "HSYNC_TRASH_RETENTION_DAYS", "HSYNC_TRASH_MAX_SIZE"}
-    for name in ("config_get.php", "config_set.php"):
-        assert trash_keys <= _php_keys(name), name
+    assert trash_keys <= _php_keys()
     assert trash_keys <= _form_names()
 
     start = (PKG / "start.sh").read_text(encoding="utf-8")

@@ -24,8 +24,8 @@ Config flow: `config_get.php` → `app.js::applyConfig` → form → `app.js::co
 
 ## Invariants & gotchas
 
-- `config_get.php`, `config_set.php` and the form share one key set
-  (`tests/test_wd_os5_web.py::test_php_whitelists_match_the_form`); only the retry waits
+- `config_get.php` and `config_set.php` iterate `env_lib.php::HSYNC_CONFIG_KEYS`, and
+  the form exposes the same set (`tests/test_wd_os5_web.py::test_php_whitelists_match_the_form`); only the retry waits
   are whitelisted without a field. `config_set.php` writes the **whole** set, so a key
   without a field resets to its default on Save (ADR 006).
 - Every endpoint, reads included, first calls `env_lib.php::hsync_require_request`

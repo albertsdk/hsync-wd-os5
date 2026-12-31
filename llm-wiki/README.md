@@ -41,7 +41,7 @@ plain), relative to the repo root; cross-repo refs start with the sibling dir
   This repo only *mirrors* them — never redefine a contract here.
 - **A client CLI flag / `HSYNC_*` / default change must be mirrored in the same
   change set** in: the launcher (`packaging/Apkg/start.sh`), the web form
-  (`index.html`, `app.js`), the key whitelists (`config_get.php`, `config_set.php`)
+  (`index.html`, `app.js`), the key whitelist (`env_lib.php::HSYNC_CONFIG_KEYS`), the validation (`config_set.php`)
   and **every** i18n language (`packaging/Apkg/web/i18n/*.json`, all of
   `app.js::SUPPORTED`), plus `../docs/`. Why: the NAS has no CLI; any surface that
   lags leaves a setting unreachable, silently reset on Save, or untranslated.

@@ -7,7 +7,7 @@
 | 003 | buster for both families | `packaging/Dockerfile.builder` |
 | 004 | `mksapkg-OS5` in a container | `compile.sh::_run_mksapkg` |
 | 005 | One committed icon | `compile.sh::_stage_package_tree` |
-| 006 | UI owns the whole `hsync.env` | `packaging/Apkg/web/config_set.php::KEYS` |
+| 006 | UI owns the whole `hsync.env` | `packaging/Apkg/web/env_lib.php::HSYNC_CONFIG_KEYS` |
 | 007 | Trash UI runs client verbs | `packaging/Apkg/web/trash.php` |
 
 ## ADR 001 — WD OS5 packaging lives in its own repository
@@ -52,7 +52,7 @@ Pillow build dependency, and the metadata path always resolves.
 ## ADR 006 — The web UI owns the whole `hsync.env` file
 
 A partial update would let a removed key keep a stale value (e.g. a trust pin).
-`packaging/Apkg/web/config_set.php` writes every `KEYS` entry on each Save after
+`packaging/Apkg/web/config_set.php` writes every `HSYNC_CONFIG_KEYS` entry on each Save after
 clamping numbers, and refuses the whole Save on an invalid text or choice. Consequence: manual edits to whitelisted keys are overwritten by
 a Save, and a key with no form field falls back to its default.
 

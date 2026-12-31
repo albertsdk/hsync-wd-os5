@@ -26,7 +26,8 @@ same keys **must stay aligned**:
 | View | Symbol |
 | --- | --- |
 | Form fields and defaults | `packaging/Apkg/web/index.html`, `packaging/Apkg/web/app.js::collectConfig` |
-| Persistence + range validation | `packaging/Apkg/web/config_set.php::KEYS`, `::clamp_int` |
+| Whitelist read and persisted by the UI | `packaging/Apkg/web/env_lib.php::HSYNC_CONFIG_KEYS` |
+| Range validation | `packaging/Apkg/web/config_set.php::clamp_int` |
 | Launch defaults + CLI translation | `packaging/Apkg/start.sh` |
 
 The user-facing key reference is `../docs/configuration.md`.
